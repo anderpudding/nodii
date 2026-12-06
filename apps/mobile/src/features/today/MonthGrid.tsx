@@ -16,6 +16,7 @@ export function MonthGrid({
   stampColors,
   onSelect,
   onMove,
+  isDisabled,
 }: {
   month: string;
   weekStart: 0 | 1;
@@ -25,6 +26,7 @@ export function MonthGrid({
   stampColors?: Map<ISODate, string[]>;
   onSelect(date: ISODate): void;
   onMove(direction: -1 | 1): void;
+  isDisabled?(date: ISODate): boolean;
 }) {
   const { colors } = useTheme();
   const weeks = mobileMonthWeeks(month, weekStart);
@@ -84,6 +86,7 @@ export function MonthGrid({
                   summary={summary.get(date)}
                   goalColors={stampColors?.get(date)}
                   monthly
+                  disabled={isDisabled?.(date)}
                   onPress={() => onSelect(date)}
                 />
               ) : (

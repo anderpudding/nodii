@@ -4,12 +4,10 @@ import {
   monthTodosOptions,
   useBulkDeleteTodos,
   useBulkMoveTodos,
-  useImportOverdue,
   type NodiiClient,
   type TodoRecord,
-  type TodoMove,
 } from '@nodii/api';
-import { monthKeyOf, type ISODate } from '@nodii/core';
+import { monthKeyOf, type Goal, type ISODate } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { useToast } from '../../components/Toast';
 import { formatMoveDate } from './calendar-model';
@@ -26,7 +24,6 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
   const options = { onError: () => {} };
   const move = useBulkMoveTodos(client, weekStart, options);
   const remove = useBulkDeleteTodos(client, weekStart, options);
-  const imports = useImportOverdue(client, weekStart, options);
   // 행 쓰기 중 묶음이 시작해 오래된 완료/정렬 스냅샷을 덮지 않게 한다.
   useIsMutating({ mutationKey: ['write'] });
   function rowWriting(date: ISODate) {
@@ -101,7 +98,12 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
         }
       });
   }
-  async function moveTo(originals: TodoRecord[], date: ISODate) {
+  async function moveTo(
+    originals: TodoRecord[],
+    date: ISODate,
+    done: (count: number) => string = (count) =>
+      t('day.menu.moved', { count, date: formatMoveDate(date) }),
+  ) {
     if (!originals.length || originals.every((row) => row.date === date)) return;
     let requestStarted = false;
     try {
@@ -112,40 +114,36 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
         const moves = planDayMove(originals, target, date);
         requestStarted = true;
         await move.mutateAsync({ todos: originals, moves, date });
-        toast(
-          () => t('day.menu.moved', { count: originals.length, date: formatMoveDate(date) }),
-          undoMove(originals, date),
-        );
+        toast(() => done(originals.length), undoMove(originals, date));
       });
     } catch (error) {
       toast(() => t(dayActionErrorKey(error, requestStarted)));
     }
   }
-  async function importOverdue(originals: TodoRecord[], moves: TodoMove[], today: ISODate) {
-    if (!moves.length) return;
-    let requestStarted = false;
+  /**
+   * TODO-10: 고른 지난 날짜의 미완료 할 일을 오늘(destination)의 각 목표 맨 아래로 가져온다.
+   * 보관한 목표의 할 일은 새 날짜에 둘 수 없으므로 제외한다.
+   */
+  async function importFrom(source: ISODate, destination: ISODate, goals: Goal[]) {
+    // 지난 날짜에서만 가져온다. 오늘·앞날은 날짜 선택에서 막지만 여기서도 지킨다.
+    if (source >= destination) return;
+    let rows: TodoRecord[];
     try {
-      await locked([today], async () => {
-        if (originals.some((row) => rowWriting(row.date)))
-          throw new DayActionGuardError('day_busy');
-        for (const original of originals) {
-          const active = latest(original.id);
-          if (
-            active &&
-            (active.isDone || active.date !== original.date || active.sortKey !== original.sortKey)
-          )
-            throw new DayActionGuardError('todos_changed');
-        }
-        requestStarted = true;
-        await imports.mutateAsync({ overdue: originals, moves, today });
-        toast(
-          () => t('day.menu.imported', { count: originals.length }),
-          undoMove(originals, today),
-        );
-      });
-    } catch (error) {
-      toast(() => t(dayActionErrorKey(error, requestStarted)));
+      await cache.ensureQueryData(monthTodosOptions(client, userId, monthKeyOf(source), weekStart));
+      rows = cache.getQueryData<TodoRecord[]>(['todos', monthKeyOf(source)]) ?? [];
+    } catch {
+      toast(() => t('todo.save.failed'));
+      return;
     }
+    const open = new Set(goals.filter((goal) => goal.archivedAt === null).map((goal) => goal.id));
+    const originals = rows.filter(
+      (row) => row.date === source && !row.isDone && !row.deletedAt && open.has(row.goalId),
+    );
+    if (!originals.length) {
+      toast(() => t('mobile.dayMenu.importEmpty'));
+      return;
+    }
+    await moveTo(originals, destination, (count) => t('day.menu.imported', { count }));
   }
   async function deleteTodos(originals: TodoRecord[]) {
     if (!originals.length) return;
@@ -170,7 +168,7 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
   }
   return {
     moveTo,
-    importOverdue,
+    importFrom,
     deleteTodos,
     isDateLocked: (date: ISODate) => locks.current.has(date),
     dateBusy: (date: ISODate) => lockedDates.has(date) || rowWriting(date),

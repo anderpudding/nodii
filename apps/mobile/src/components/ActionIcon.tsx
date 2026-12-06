@@ -10,6 +10,8 @@ const paths: Record<string, string> = {
   stop: 'M6 12h12',
   archive: 'M4 4h16v4H4zM6 8v12h12V8M10 12h4',
   import: 'M12 3v12m-4-4l4 4 4-4M4 16v5h16v-5',
+  goals: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  routines: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
 };
 
 /** 메뉴와 밀기 칸이 같은 20pt 선 아이콘으로 동작을 설명한다 (MOB-01). */

@@ -2,37 +2,23 @@ import { keyBetween, lastSortKey, type ISODate } from '@nodii/core';
 import type { TodoRecord } from '@nodii/api';
 import type { MessageKey } from '@nodii/i18n';
 
-/** TODO-10~12: 비활성 항목을 숨기지 않고 같은 이유를 시각·접근성 경로에 제공한다. */
+/** TODO-10~12: 비활성 항목을 숨기지 않고 같은 이유를 접근성 경로에 제공한다. 가져오기는 오늘 화면에서만 쓴다. */
 export function dayMenuReasons({
   date,
   today,
   ready,
   busy,
   count,
-  importCount,
-  overdueStatus,
 }: {
   date: ISODate;
   today: ISODate;
   ready: boolean;
   busy: boolean;
   count: number;
-  importCount: number;
-  overdueStatus: 'pending' | 'error' | 'success';
 }): { import: MessageKey | null; targets: MessageKey | null } {
   const common = busy ? 'day.menu.busy' : !ready ? 'day.menu.loading' : null;
   return {
-    import:
-      date !== today
-        ? 'day.menu.todayOnly'
-        : (common ??
-          (overdueStatus === 'error'
-            ? 'day.menu.overdueFailed'
-            : overdueStatus === 'pending'
-              ? 'day.menu.overdueLoading'
-              : !importCount
-                ? 'day.menu.noOverdue'
-                : null)),
+    import: date !== today ? 'day.menu.todayOnly' : common,
     targets: common ?? (!count ? 'day.menu.noIncomplete' : null),
   };
 }

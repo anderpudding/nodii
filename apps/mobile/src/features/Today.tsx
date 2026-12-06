@@ -14,6 +14,7 @@ import {
 } from 'react';
 import {
   AppState,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -210,10 +211,15 @@ function TodayContent({
   const dayActions = useDayActions(client, profile.id, profile.weekStart);
   const [adding, setAdding] = useState<string | null>(null);
   const list = useRef<SectionList<MobileDayItem, ReturnType<typeof daySections>[number]>>(null);
-  const inputLocation = useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
-  const scrollAttempts = useRef(0);
-  const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(scrollTimer.current), []);
+  const scrollY = useRef(0);
+  const addRow = useRef<View | null>(null);
+  const revealFrame = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (revealFrame.current !== undefined) cancelAnimationFrame(revealFrame.current);
+    },
+    [],
+  );
   const [settings, setSettings] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<RoutineRecord | null>(null);
   const [stoppingRoutine, setStoppingRoutine] = useState<RoutineRecord | null>(null);
@@ -354,13 +360,26 @@ function TodayContent({
     year: 'numeric',
     month: 'long',
   });
-  function revealInput(goalId: string) {
-    const sectionIndex = sections.findIndex((section) => section.goal.id === goalId);
-    const section = sections[sectionIndex];
-    if (!section) return;
-    inputLocation.current = { sectionIndex, itemIndex: section.data.length };
-    scrollAttempts.current = 0;
-    list.current?.scrollToLocation({ ...inputLocation.current, viewPosition: 1, animated: false });
+  /**
+   * TODO-01/MOB-05: 추가 입력 줄을 키보드(입력 보조 줄 포함) 바로 위에 맞춘다.
+   * 위치를 추정하지 않고 실제 입력 줄과 키보드 위치를 재서 그 차이만큼만 스크롤한다.
+   * (가상 목록의 추정 위치로 스크롤하면 측정 전 행에서 화면이 맨 위로 튀었다.)
+   */
+  function revealInput() {
+    if (revealFrame.current !== undefined) cancelAnimationFrame(revealFrame.current);
+    revealFrame.current = requestAnimationFrame(() => {
+      revealFrame.current = undefined;
+      const keyboard = Keyboard.metrics();
+      const row = addRow.current;
+      if (!keyboard || !row) return;
+      row.measureInWindow((_x, y, _width, height) => {
+        const delta = y + height + m.space.sm - keyboard.screenY;
+        if (Math.abs(delta) < 1) return;
+        list.current
+          ?.getScrollResponder()
+          ?.scrollTo({ y: Math.max(0, scrollY.current + delta), animated: true });
+      });
+    });
   }
   function retry() {
     for (const query of queries) void query.refetch();
@@ -471,24 +490,13 @@ function TodayContent({
             testID="day-list"
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            onContentSizeChange={() => {
-              if (adding) revealInput(adding);
+            onScroll={(event) => {
+              scrollY.current = event.nativeEvent.contentOffset.y;
             }}
-            onScrollToIndexFailed={({ index, averageItemLength }) => {
-              // 아직 가상화된 긴 섹션의 끝을 측정하지 못했으면 근처를 먼저 렌더한다.
-              list.current
-                ?.getScrollResponder()
-                ?.scrollTo({ y: index * averageItemLength, animated: false });
-              if (++scrollAttempts.current > 2) return;
-              clearTimeout(scrollTimer.current);
-              scrollTimer.current = setTimeout(() => {
-                if (inputLocation.current)
-                  list.current?.scrollToLocation({
-                    ...inputLocation.current,
-                    viewPosition: 1,
-                    animated: false,
-                  });
-              }, m.motion.state);
+            scrollEventThrottle={16}
+            onContentSizeChange={() => {
+              // 방금 추가한 줄이 입력 줄을 아래로 밀면 다시 키보드 위로 맞춘다.
+              if (adding) revealInput();
             }}
             removeClippedSubviews={false}
             ListHeaderComponent={
@@ -605,7 +613,6 @@ function TodayContent({
                       return;
                     }
                     setAdding(section.goal.id);
-                    requestAnimationFrame(() => revealInput(section.goal.id));
                   }}
                 />
               </View>
@@ -625,7 +632,10 @@ function TodayContent({
                   onClose={() =>
                     setAdding((current) => (current === section.goal.id ? null : current))
                   }
-                  onFocus={() => revealInput(section.goal.id)}
+                  onFocus={(row) => {
+                    addRow.current = row;
+                    revealInput();
+                  }}
                 />
               ) : null
             }

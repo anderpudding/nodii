@@ -52,7 +52,8 @@ export function InlineAdd({
   timeZone: string;
   isDateLocked(date: ISODate): boolean;
   onClose(): void;
-  onFocus(): void;
+  /** 입력 줄이 보이도록 화면이 스크롤할 기준(입력 줄 View)을 넘긴다. */
+  onFocus(row: View | null): void;
 }) {
   const { colors, isDark } = useTheme();
   const ink = goalInk(goal.color, colors.chip, isDark);
@@ -65,11 +66,12 @@ export function InlineAdd({
   const [picking, setPicking] = useState(false);
   const pickingRef = useRef(false);
   const input = useRef<TextInput>(null);
+  const row = useRef<View>(null);
   const busy = useRef(false);
   const submittedTitle = useRef('');
   const accessoryId = `add-${goal.id}`;
   useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', onFocus);
+    const subscription = Keyboard.addListener('keyboardDidShow', () => onFocus(row.current));
     return () => subscription.remove();
   }, [onFocus]);
   const create = useCreateTodo(client, weekStart, {
@@ -130,7 +132,7 @@ export function InlineAdd({
   });
   return (
     <View style={styles.container}>
-      <View style={styles.row}>
+      <View ref={row} style={styles.row}>
         <View accessible={false} style={styles.checkSpace}>
           <SproutCheck color={goal.color} />
         </View>
@@ -148,7 +150,7 @@ export function InlineAdd({
           submitBehavior="submit"
           blurOnSubmit={false}
           onSubmitEditing={(event) => void submit(event.nativeEvent)}
-          onFocus={onFocus}
+          onFocus={() => onFocus(row.current)}
           onBlur={() => {
             if (!pickingRef.current) onClose();
           }}

@@ -455,7 +455,13 @@ export function GoalEditor({
       </ManagementScreen>
     );
   return (
-    <BottomSheet title={title} testID="goal-editor-sheet" onClose={close} keyboard>
+    <BottomSheet
+      title={title}
+      testID="goal-editor-sheet"
+      onClose={close}
+      keyboard
+      exitSlide={false}
+    >
       {body}
     </BottomSheet>
   );

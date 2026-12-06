@@ -1,6 +1,7 @@
 import { SheetHeader } from './SheetHeader';
 import { useMemo, type ReactNode } from 'react';
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,11 +14,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@nodii/i18n';
-import { metrics as m, useReducedMotion, useTheme } from '../../lib/theme';
+import { metrics as m, useTheme } from '../../lib/theme';
 import { Button } from './Button';
 import { ToastPortal } from './Toast';
+import { useSheetMotion } from './sheet-motion';
 
-/** MOB-04: 새 날짜·하루 시트의 safe area, 닫기와 손잡이 제스처를 한 곳에서 유지한다. */
+/**
+ * MOB-04: 새 날짜·하루 시트의 safe area, 닫기와 손잡이 제스처를 한 곳에서 유지한다.
+ * 제목이 없고 아래 취소 버튼을 쓰는 메뉴 시트는 머리줄 없이 항목만 보인다.
+ * `exitSlide`를 끄면 닫기 요청을 바로 넘긴다(닫기 전에 확인 창을 띄우는 편집 시트).
+ */
 export function BottomSheet({
   title,
   testID,
@@ -26,42 +32,52 @@ export function BottomSheet({
   bottomCancel = false,
   header,
   keyboard = false,
+  exitSlide = true,
 }: {
-  title: string;
+  title?: string;
   testID: string;
   children: ReactNode;
   onClose(): void;
   bottomCancel?: boolean;
   header?: ReactNode;
   keyboard?: boolean;
+  exitSlide?: boolean;
 }) {
   const { colors } = useTheme();
-  const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
+  const { leave, reduced, scrimStyle, sheetStyle } = useSheetMotion();
+  const dismiss = useMemo(
+    () => (exitSlide ? () => leave(onClose) : onClose),
+    [exitSlide, leave, onClose],
+  );
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_event, gesture) =>
           gesture.dy > m.space.md && Math.abs(gesture.dy) > Math.abs(gesture.dx),
         onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dy > m.height.touch) onClose();
+          if (gesture.dy > m.height.touch) dismiss();
         },
       }),
-    [onClose],
+    [dismiss],
   );
   return (
-    <Modal transparent visible animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose}>
+    <Modal transparent visible animationType={reduced ? 'none' : 'fade'} onRequestClose={dismiss}>
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrimStyle]}
+      />
       <KeyboardAvoidingView
         behavior={keyboard ? (Platform.OS === 'ios' ? 'padding' : 'height') : undefined}
-        style={[styles.overlay, { backgroundColor: colors.scrim, paddingTop: insets.top }]}
+        style={[styles.overlay, { paddingTop: insets.top }]}
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.dismiss')}
-          onPress={onClose}
+          onPress={dismiss}
           style={styles.backdrop}
         />
-        <View
+        <Animated.View
           testID={testID}
           accessibilityViewIsModal
           style={[
@@ -70,23 +86,25 @@ export function BottomSheet({
               backgroundColor: colors.surface,
               paddingBottom: Math.max(insets.bottom, m.space.lg),
             },
+            sheetStyle,
           ]}
         >
           <View {...pan.panHandlers} style={styles.handleTouch}>
             <View style={[styles.handle, { backgroundColor: colors.ink, opacity: 0.2 }]} />
           </View>
-          {header ?? (
-            <SheetHeader
-              title={title}
-              headerStyle={styles.header}
-              titleStyle={[styles.title, { color: colors.ink }]}
-              trailing={
-                !bottomCancel && (
-                  <Button label={t('mobile.add.cancel')} secondary quiet onPress={onClose} />
-                )
-              }
-            />
-          )}
+          {header ??
+            (title !== undefined || !bottomCancel ? (
+              <SheetHeader
+                title={title ?? ''}
+                headerStyle={styles.header}
+                titleStyle={[styles.title, { color: colors.ink }]}
+                trailing={
+                  !bottomCancel && (
+                    <Button label={t('mobile.add.cancel')} secondary quiet onPress={dismiss} />
+                  )
+                }
+              />
+            ) : null)}
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="always"
@@ -97,7 +115,7 @@ export function BottomSheet({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('mobile.add.cancel')}
-                onPress={onClose}
+                onPress={dismiss}
                 style={({ pressed }) => [
                   styles.cancel,
                   {
@@ -113,7 +131,7 @@ export function BottomSheet({
               </Pressable>
             )}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
       <ToastPortal />
     </Modal>
