@@ -6,10 +6,20 @@ import {
   useEffect,
   useRef,
   useLayoutEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import { Animated, Easing, Keyboard, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Keyboard,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getLocale, t } from '@nodii/i18n';
 import { useLocale } from '../../lib/use-locale';
@@ -186,7 +196,7 @@ function ToastView({
       keyboardShouldPersistTaps="always"
     >
       {[current].map((entry) => (
-        <ToastFrame key={entry.id}>
+        <ToastFrame key={entry.id} id={entry.id} onSwipeAway={entry.busy ? undefined : dismiss}>
           <Text
             accessibilityRole="alert"
             accessibilityLiveRegion="assertive"
@@ -221,12 +231,53 @@ function ToastView({
     </ScrollView>
   ) : null;
 }
-/** 모션 감소에서는 즉시, 그 외에는 토큰 시간에 맞춰 토스트를 올린다. */
-function ToastFrame({ children }: { children: ReactNode }) {
+/**
+ * 모션 감소에서는 즉시, 그 외에는 토큰 시간에 맞춰 토스트를 올린다.
+ * 토스트가 화면을 가리지 않게 아래로 밀면 바로 닫는다(실행 취소 없이 닫기와 같다).
+ */
+function ToastFrame({
+  children,
+  id,
+  onSwipeAway,
+}: {
+  children: ReactNode;
+  id: number;
+  onSwipeAway?(id: number): void;
+}) {
   const enlargedEnglish = useLargeEnglishText();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(1));
+  const [drag] = useState(() => new Animated.Value(0));
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+          !!onSwipeAway && gesture.dy > m.space.sm && gesture.dy > Math.abs(gesture.dx),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.dy > m.space.lg || gesture.vy > 0.5) {
+            if (reduced) {
+              onSwipeAway?.(id);
+              return;
+            }
+            Animated.timing(drag, {
+              toValue: m.height.button + m.toastInset * 2,
+              duration: m.motion.menu,
+              useNativeDriver: true,
+            }).start(() => onSwipeAway?.(id));
+          } else
+            Animated.timing(drag, {
+              toValue: 0,
+              duration: m.motion.menu,
+              useNativeDriver: true,
+            }).start();
+        },
+        onPanResponderTerminate: () => drag.setValue(0),
+      }),
+    [drag, reduced, id, onSwipeAway],
+  );
   useEffect(() => {
     progress.stopAnimation();
     if (reduced) {
@@ -245,6 +296,7 @@ function ToastFrame({ children }: { children: ReactNode }) {
   }, [progress, reduced]);
   return (
     <Animated.View
+      {...pan.panHandlers}
       style={[
         styles.toast,
         enlargedEnglish && { borderRadius: m.radius.card },
@@ -253,10 +305,13 @@ function ToastFrame({ children }: { children: ReactNode }) {
           opacity: progress,
           transform: [
             {
-              translateY: progress.interpolate({
-                inputRange: [0, 1],
-                outputRange: [m.toastInset, 0],
-              }),
+              translateY: Animated.add(
+                progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [m.toastInset, 0],
+                }),
+                drag,
+              ),
             },
           ],
         },
