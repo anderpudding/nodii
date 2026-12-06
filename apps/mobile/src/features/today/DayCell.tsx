@@ -13,6 +13,7 @@ export function DayCell({
   goalColors,
   onPress,
   monthly = false,
+  disabled = false,
 }: {
   date: ISODate;
   today: ISODate;
@@ -21,6 +22,8 @@ export function DayCell({
   goalColors?: string[];
   onPress(): void;
   monthly?: boolean;
+  /** 고를 수 없는 날(예: 가져오기의 오늘·앞날). 흐린 날짜로 두고 누를 수 없다. */
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -44,7 +47,8 @@ export function DayCell({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.cell,
@@ -79,7 +83,10 @@ export function DayCell({
         <Text
           numberOfLines={getLocale() === 'en' ? 1 : undefined}
           adjustsFontSizeToFit={getLocale() === 'en'}
-          style={[styles.label, { color: selected ? colors.bg : dateColor }]}
+          style={[
+            styles.label,
+            { color: selected ? colors.bg : disabled ? colors.muted : dateColor },
+          ]}
         >
           {Number(date.slice(-2))}
         </Text>

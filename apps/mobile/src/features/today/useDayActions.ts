@@ -121,11 +121,12 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
     }
   }
   /**
-   * 고른 날짜의 미완료 할 일을 오늘(destination)의 각 목표 맨 아래로 가져온다.
+   * TODO-10: 고른 지난 날짜의 미완료 할 일을 오늘(destination)의 각 목표 맨 아래로 가져온다.
    * 보관한 목표의 할 일은 새 날짜에 둘 수 없으므로 제외한다.
    */
   async function importFrom(source: ISODate, destination: ISODate, goals: Goal[]) {
-    if (source === destination) return;
+    // 지난 날짜에서만 가져온다. 오늘·앞날은 날짜 선택에서 막지만 여기서도 지킨다.
+    if (source >= destination) return;
     let rows: TodoRecord[];
     try {
       await cache.ensureQueryData(monthTodosOptions(client, userId, monthKeyOf(source), weekStart));

@@ -4,7 +4,7 @@ import { useOnline } from '../../../lib/connectivity';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NodiiClient, TodoRecord } from '@nodii/api';
-import type { Goal, ISODate } from '@nodii/core';
+import { addDays, type Goal, type ISODate } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -221,7 +221,9 @@ export function DayMenu({
           client={client}
           userId={userId}
           title={t('mobile.dayMenu.importPick')}
-          date={today}
+          date={addDays(today, -1)}
+          allowSameDate
+          before={today}
           today={today}
           weekStart={weekStart}
           timeZone={timeZone}

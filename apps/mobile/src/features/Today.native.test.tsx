@@ -810,6 +810,16 @@ async function importFromDay(sheet: ReturnType<typeof screen.getByTestId>, day: 
   const picker = await screen.findByTestId('date-pick-sheet');
   expect(within(picker).getByText(t('mobile.dayMenu.importPick'))).toBeTruthy();
   expect(within(picker).queryByRole('button', { name: t('date.tomorrow') })).toBeNull();
+  // 지난 날만 고를 수 있다: 오늘(10일)과 앞날은 막힌다.
+  const grid = within(within(picker).getByTestId('month-grid'));
+  for (const blocked of [10, 11])
+    expect(
+      grid.getByRole('button', { name: new RegExp(`^10월 ${blocked}일`) }).props.accessibilityState
+        .disabled,
+    ).toBe(true);
+  expect(grid.getByRole('button', { name: /^10월 9일/ }).props.accessibilityState.disabled).toBe(
+    false,
+  );
   fireEvent.press(
     within(within(picker).getByTestId('month-grid')).getByRole('button', {
       name: new RegExp(`^10월 ${day}일`),

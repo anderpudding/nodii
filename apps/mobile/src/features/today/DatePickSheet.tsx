@@ -32,6 +32,7 @@ export function DatePickSheet({
   allowSameDate = false,
   timeZone = 'UTC',
   quick = true,
+  before,
 }: {
   client: NodiiClient;
   userId: string;
@@ -45,6 +46,8 @@ export function DatePickSheet({
   timeZone?: string;
   /** 오늘·내일·다음 주 바로 고르기. 지난 날을 고르는 가져오기에서는 숨긴다. */
   quick?: boolean;
+  /** 이 날짜보다 앞선 날만 고를 수 있다(지난 미완료 가져오기). */
+  before?: ISODate;
 }) {
   const { colors } = useTheme();
   const [month, setMonth] = useState(monthKeyOf(date));
@@ -85,7 +88,9 @@ export function DatePickSheet({
   const queries = [todos, goals, routines, logs];
   const failed = queries.some((query) => query.isError);
   const loading = queries.some((query) => query.isPending);
+  const isDisabled = before ? (value: ISODate) => value >= before : undefined;
   function select(next: ISODate) {
+    if (isDisabled?.(next)) return;
     onClose();
     if (allowSameDate || next !== date) onSelect(next);
   }
@@ -138,6 +143,7 @@ export function DatePickSheet({
         stampColors={stampColors}
         onSelect={select}
         onMove={(direction) => setMonth(adjacentMonthKey(month, direction))}
+        isDisabled={isDisabled}
       />
     </BottomSheet>
   );
