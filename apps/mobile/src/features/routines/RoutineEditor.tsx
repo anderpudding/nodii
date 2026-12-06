@@ -255,6 +255,7 @@ export function RoutineEditor({
         title={t(routine ? 'routine.edit' : 'routine.create')}
         testID="routine-edit-sheet"
         keyboard
+        exitSlide={false}
         onClose={close}
         header={
           <SheetHeader

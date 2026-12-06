@@ -4,6 +4,7 @@ import { useOnline } from '../../../lib/connectivity';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -19,8 +20,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TodoRecord } from '@nodii/api';
 import { goalInk, normalizeTitle, type Goal } from '@nodii/core';
 import { t } from '@nodii/i18n';
-import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
+import { metrics as m, useTheme } from '../../../lib/theme';
 import { ToastPortal } from '../../components/Toast';
+import { useSheetMotion } from '../../components/sheet-motion';
 import { Button } from '../../components/Button';
 import { ActionIcon } from '../../components/ActionIcon';
 import { SproutCheck } from '../../components/SproutCheck';
@@ -48,7 +50,7 @@ export function TodoMenu({
   const { colors, isDark } = useTheme();
   const ink = goalInk(goal.color, colors.chip, isDark);
   const online = useOnline();
-  const reduced = useReducedMotion();
+  const { leave, reduced, scrimStyle, sheetStyle } = useSheetMotion();
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
@@ -63,7 +65,7 @@ export function TodoMenu({
   const close = useCallback(() => {
     if (saving) return;
     if (!editing || draft === todo.title) {
-      onClose();
+      leave(onClose);
       return;
     }
     Alert.alert(discardTitle, discardDescription, [
@@ -71,6 +73,7 @@ export function TodoMenu({
       { text: discardAction, style: 'destructive', onPress: onClose },
     ]);
   }, [
+    leave,
     saving,
     editing,
     draft,
@@ -118,10 +121,14 @@ export function TodoMenu({
     }
   }
   return (
-    <Modal transparent visible animationType={reduced ? 'none' : 'slide'} onRequestClose={close}>
+    <Modal transparent visible animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrimStyle]}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={[styles.overlay, { backgroundColor: colors.scrim }]}
+        style={styles.overlay}
       >
         <Pressable
           accessibilityRole="button"
@@ -129,7 +136,7 @@ export function TodoMenu({
           onPress={close}
           style={styles.backdrop}
         />
-        <View
+        <Animated.View
           testID="todo-menu-sheet"
           accessibilityViewIsModal
           style={[
@@ -139,6 +146,7 @@ export function TodoMenu({
               paddingBottom: Math.max(insets.bottom, m.space.lg),
               maxHeight: '100%',
             },
+            sheetStyle,
           ]}
         >
           <View {...pan.panHandlers} style={styles.handleTouch}>
@@ -284,7 +292,7 @@ export function TodoMenu({
               </Pressable>
             </ScrollView>
           )}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
       <ToastPortal />
     </Modal>
