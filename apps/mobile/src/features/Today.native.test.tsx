@@ -801,18 +801,41 @@ function installServer(rows: TodoRecord[]) {
   return server;
 }
 async function openDayMenu() {
-  fireEvent.press(screen.getByRole('button', { name: t('day.menu.open') }));
+  fireEvent.press(screen.getByRole('button', { name: t('mobile.dayMenu.open') }));
   return screen.findByTestId('day-menu-sheet');
 }
-it('지난 날짜에도 하루 메뉴 세 항목을 유지하고 가져오기 비활성 이유를 보여준다', async () => {
+/** 메뉴의 가져오기에서 날짜 선택 화면을 열고 10월의 그날을 고른다. */
+async function importFromDay(sheet: ReturnType<typeof screen.getByTestId>, day: number) {
+  fireEvent.press(within(sheet).getByRole('button', { name: t('mobile.dayMenu.import') }));
+  const picker = await screen.findByTestId('date-pick-sheet');
+  expect(within(picker).getByText(t('mobile.dayMenu.importPick'))).toBeTruthy();
+  expect(within(picker).queryByRole('button', { name: t('date.tomorrow') })).toBeNull();
+  fireEvent.press(
+    within(within(picker).getByTestId('month-grid')).getByRole('button', {
+      name: new RegExp(`^10월 ${day}일`),
+    }),
+  );
+}
+it('메뉴는 제목 없이 목표·루틴 관리와 하루 동작을 순서대로 두고 비활성 이유는 힌트로만 준다', async () => {
   await mount();
   act(() => useUIStore.getState().selectDate('2026-10-09'));
   const sheet = await openDayMenu();
-  expect(
-    within(sheet).getByRole('button', { name: t('day.menu.import', { count: 0 }) }).props
-      .accessibilityState.disabled,
-  ).toBe(true);
-  expect(within(sheet).getByText(t('day.menu.todayOnly'))).toBeTruthy();
+  expect(within(sheet).queryByText('하루 메뉴')).toBeNull();
+  const labels = within(sheet)
+    .getAllByRole('button')
+    .map((button) => button.props.accessibilityLabel);
+  expect(labels.slice(0, 5)).toEqual([
+    t('goal.manage'),
+    t('routine.manage'),
+    t('mobile.dayMenu.import'),
+    t('day.menu.move'),
+    t('day.menu.delete'),
+  ]);
+  const imports = within(sheet).getByRole('button', { name: t('mobile.dayMenu.import') });
+  expect(imports.props.accessibilityState.disabled).toBe(true);
+  expect(imports.props.accessibilityHint).toBe(t('day.menu.todayOnly'));
+  expect(within(sheet).queryByText(t('day.menu.todayOnly'))).toBeNull();
+  expect(within(sheet).queryByText(t('day.menu.noIncomplete'))).toBeNull();
   expect(
     within(sheet).getByRole('button', { name: t('day.menu.move') }).props.accessibilityState
       .disabled,
@@ -821,13 +844,15 @@ it('지난 날짜에도 하루 메뉴 세 항목을 유지하고 가져오기 �
     within(sheet).getByRole('button', { name: t('day.menu.delete') }).props.accessibilityState
       .disabled,
   ).toBe(true);
+  fireEvent.press(within(sheet).getByRole('button', { name: t('routine.manage') }));
+  expect(await screen.findByText(t('settings.backToday'))).toBeTruthy();
 });
-it('가져오기는 최근 7일 활성 목표 미완료만 각 목표 맨 아래에 붙이고 원래 날짜별로 모두 복원한다', async () => {
+it('가져오기는 고른 날의 활성 목표 미완료만 오늘 각 목표 맨 아래에 붙이고 실행 취소로 복원한다', async () => {
   const secondGoal = { ...goal, id: 'second', name: '운동', sortKey: 'a1' };
   const archivedGoal = { ...goal, id: 'archive', archivedAt: '2026-10-01T00:00:00Z' };
   jest.mocked(listGoals).mockResolvedValue([goal, secondGoal, archivedGoal]);
   const first = { ...row('old-one', '어제 공부'), date: '2026-10-09' };
-  const second = { ...row('old-two', '지난 운동'), date: '2026-10-03', goalId: 'second' };
+  const second = { ...row('old-two', '어제 운동'), date: '2026-10-09', goalId: 'second' };
   const server = installServer([
     row('one', '오늘 공부'),
     { ...row('two', '오늘 운동'), goalId: 'second', sortKey: 'a8' },
@@ -835,28 +860,35 @@ it('가져오기는 최근 7일 활성 목표 미완료만 각 목표 맨 아래
     second,
     { ...row('done', '끝낸 것'), date: '2026-10-09', isDone: true },
     { ...row('archived', '보관 것'), date: '2026-10-09', goalId: 'archive' },
-    { ...row('too-old', '오래된 것'), date: '2026-10-02' },
+    { ...row('other-day', '다른 날'), date: '2026-10-03' },
   ]);
   await mount();
   const sheet = await openDayMenu();
-  fireEvent.press(
-    await within(sheet).findByRole('button', { name: t('day.menu.import', { count: 2 }) }),
-  );
+  await importFromDay(sheet, 9);
   await screen.findByText(t('day.menu.imported', { count: 2 }));
   expect(server.get(first.id)).toMatchObject({ date: '2026-10-10' });
   expect(server.get(first.id)!.sortKey > 'a0').toBe(true);
   expect(server.get(second.id)!.sortKey > 'a8').toBe(true);
   expect(server.get('done')!.date).toBe('2026-10-09');
   expect(server.get('archived')!.date).toBe('2026-10-09');
-  expect(server.get('too-old')!.date).toBe('2026-10-02');
+  expect(server.get('other-day')!.date).toBe('2026-10-03');
   fireEvent.press(screen.getByRole('button', { name: t('todo.undo') }));
   await waitFor(() =>
     expect(server.get(first.id)).toMatchObject({ date: first.date, sortKey: first.sortKey }),
   );
-  await waitFor(() =>
-    expect(server.get(second.id)).toMatchObject({ date: second.date, sortKey: second.sortKey }),
-  );
-  expect(moveTodos).toHaveBeenCalledTimes(3);
+  expect(server.get(second.id)).toMatchObject({ date: second.date, sortKey: second.sortKey });
+  expect(moveTodos).toHaveBeenCalledTimes(2);
+});
+it('가져올 날에 미완료가 없으면 쓰지 않고 안내한다', async () => {
+  installServer([
+    row('one', '오늘 공부'),
+    { ...row('done', '끝낸 것'), date: '2026-10-09', isDone: true },
+  ]);
+  await mount();
+  const sheet = await openDayMenu();
+  await importFromDay(sheet, 9);
+  await screen.findByText(t('mobile.dayMenu.importEmpty'));
+  expect(moveTodos).not.toHaveBeenCalled();
 });
 it('묶음 옮기기는 두 달 캐시를 낙관적으로 패치하고 원래 날짜만 잠그며 실행 취소한다', async () => {
   const server = installServer([
@@ -957,35 +989,6 @@ it('전체 삭제는 개수 확인을 거쳐 미완료만 지우고 완료·루�
   await screen.findByTestId('todo-menu-two');
   expect(restoreTodos).toHaveBeenCalledWith(client, ['one', 'two']);
 });
-it('가져오기 복원 일부가 실패하면 성공한 날짜 그룹을 반복하지 않고 실패한 그룹만 재시도한다', async () => {
-  const original1 = { ...row('one', '어제'), date: '2026-10-09' };
-  const original2 = { ...row('two', '지난주'), date: '2026-10-03' };
-  const server = installServer([original1, original2]);
-  await mount();
-  const sheet = await openDayMenu();
-  fireEvent.press(
-    await within(sheet).findByRole('button', { name: t('day.menu.import', { count: 2 }) }),
-  );
-  await screen.findByText(t('day.menu.imported', { count: 2 }));
-  const implementation = jest.mocked(moveTodos).getMockImplementation()!;
-  jest
-    .mocked(moveTodos)
-    .mockImplementationOnce(implementation)
-    .mockRejectedValueOnce(new Error('network'));
-  fireEvent.press(screen.getByRole('button', { name: t('todo.undo') }));
-  await screen.findByText(t('todo.undo.failed'));
-  expect(server.get('one')!.date).toBe('2026-10-09');
-  expect(server.get('two')!.date).toBe('2026-10-10');
-  fireEvent.press(screen.getByRole('button', { name: t('todo.undo') }));
-  await waitFor(() => expect(server.get('two')!.date).toBe('2026-10-03'));
-  expect(jest.mocked(moveTodos).mock.calls.map((call) => call[2])).toEqual([
-    '2026-10-10',
-    '2026-10-09',
-    '2026-10-03',
-    '2026-10-03',
-  ]);
-});
-
 it.each(['import', 'move', 'delete'] as const)(
   '묶음 %s 실패는 대상만 롤백하고 다른 날짜의 완료 변경을 보존한다',
   async (action) => {
@@ -1008,10 +1011,7 @@ it.each(['import', 'move', 'delete'] as const)(
     const alert = jest.spyOn(Alert, 'alert');
     await mount();
     const sheet = await openDayMenu();
-    if (action === 'import')
-      fireEvent.press(
-        await within(sheet).findByRole('button', { name: t('day.menu.import', { count: 1 }) }),
-      );
+    if (action === 'import') await importFromDay(sheet, 9);
     else if (action === 'move') {
       fireEvent.press(within(sheet).getByRole('button', { name: t('day.menu.move') }));
       fireEvent.press(
@@ -1102,8 +1102,7 @@ async function runDayAction(
   original: TodoRecord,
 ) {
   if (action === 'move') await actions.moveTo([original], '2026-10-11');
-  else if (action === 'import')
-    await actions.importOverdue([original], [{ id: original.id, sort_key: 'a9' }], '2026-10-10');
+  else if (action === 'import') await actions.importFrom(original.date, '2026-10-10', [goal]);
   else await actions.deleteTodos([original]);
 }
 it.each(['move', 'import', 'delete'] as const)(
@@ -1139,13 +1138,10 @@ it.each(['move', 'import', 'delete'] as const)(
     });
   },
 );
-it.each(['move', 'import', 'delete'] as const)(
+it.each(['move', 'delete'] as const)(
   '묶음 %s의 변경된 스냅샷은 다시 시도 대신 목록 확인을 안내하고 요청하지 않는다',
   async (action) => {
-    const original = {
-      ...row('one', '장보기'),
-      date: action === 'import' ? '2026-10-09' : '2026-10-10',
-    };
+    const original = row('one', '장보기');
     cache.setQueryData(queryKeys.todos('2026-10'), [{ ...original, sortKey: 'a8' }]);
     const { result } = mountDayActions();
     await act(async () => runDayAction(result.current, action, original));
@@ -1271,9 +1267,7 @@ it.each(['import', 'move', 'delete'])(
     expect(screen.getByRole('checkbox', { name: '영어 루틴 완료 취소하기' })).toBeTruthy();
     const sheet = await openDayMenu();
     if (action === 'import') {
-      fireEvent.press(
-        await within(sheet).findByRole('button', { name: t('day.menu.import', { count: 1 }) }),
-      );
+      await importFromDay(sheet, 9);
       await screen.findByText(t('day.menu.imported', { count: 1 }));
     } else if (action === 'move') {
       fireEvent.press(within(sheet).getByRole('button', { name: t('day.menu.move') }));
@@ -1442,7 +1436,7 @@ it('W/M은 직접 선택하고 월간에서도 상단 하루 메뉴와 설정을
   expect(screen.getByTestId('month-grid')).toBeTruthy();
   expect(within(top).getByRole('button', { name: t('settings.title') })).toBeTruthy();
   expect(screen.queryByRole('button', { name: t('calendar.nextMonth') })).toBeNull();
-  fireEvent.press(within(top).getByRole('button', { name: t('day.menu.open') }));
+  fireEvent.press(within(top).getByRole('button', { name: t('mobile.dayMenu.open') }));
   expect(await screen.findByTestId('day-menu-sheet')).toBeTruthy();
 });
 it('다른 목표의 +는 그 목표 맨 아래에 입력을 열고 Enter로 연속 추가한다', async () => {
@@ -1457,9 +1451,8 @@ it('다른 목표의 +는 그 목표 맨 아래에 입력을 열고 Enter로 연
   fireEvent.press(screen.getByRole('button', { name: t('mobile.goal.add', { name: '운동' }) }));
   const input = screen.getByLabelText(t('todo.title'));
   fireEvent(input, 'focus');
-  expect(scroll).toHaveBeenCalledWith(
-    expect.objectContaining({ sectionIndex: 1, itemIndex: 0, viewPosition: 1 }),
-  );
+  // 추정 위치(scrollToLocation)로 튀지 않고, 잰 입력 줄 위치로만 키보드 위에 맞춘다.
+  expect(scroll).not.toHaveBeenCalled();
   const ink = goalInk('#3FB28A', '#F2F3F6', false);
   expect(input.props.selectionColor).toBe(ink);
   expect(StyleSheet.flatten(input.props.style)).toMatchObject({

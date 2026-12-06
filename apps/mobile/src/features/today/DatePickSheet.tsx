@@ -31,6 +31,7 @@ export function DatePickSheet({
   onClose,
   allowSameDate = false,
   timeZone = 'UTC',
+  quick = true,
 }: {
   client: NodiiClient;
   userId: string;
@@ -42,6 +43,8 @@ export function DatePickSheet({
   onClose(): void;
   allowSameDate?: boolean;
   timeZone?: string;
+  /** 오늘·내일·다음 주 바로 고르기. 지난 날을 고르는 가져오기에서는 숨긴다. */
+  quick?: boolean;
 }) {
   const { colors } = useTheme();
   const [month, setMonth] = useState(monthKeyOf(date));
@@ -89,17 +92,19 @@ export function DatePickSheet({
   // 추가 입력의 키보드는 날짜 선택을 가리지 않게 진입 버튼에서 먼저 내린다.
   return (
     <BottomSheet title={title} testID="date-pick-sheet" onClose={onClose}>
-      <View style={[styles.quick, getLocale() === 'en' && { flexWrap: 'wrap' }]}>
-        {quickDates(today).map((value, i) => (
-          <Button
-            key={value}
-            label={t((['day.today', 'date.tomorrow', 'date.nextWeek'] as const)[i]!)}
-            secondary
-            pill
-            onPress={() => select(value)}
-          />
-        ))}
-      </View>
+      {quick && (
+        <View style={[styles.quick, getLocale() === 'en' && { flexWrap: 'wrap' }]}>
+          {quickDates(today).map((value, i) => (
+            <Button
+              key={value}
+              label={t((['day.today', 'date.tomorrow', 'date.nextWeek'] as const)[i]!)}
+              secondary
+              pill
+              onPress={() => select(value)}
+            />
+          ))}
+        </View>
+      )}
       <View style={styles.navigation}>
         <CalendarArrow direction={-1} onPress={() => setMonth(adjacentMonthKey(month, -1))} />
         <Text style={[styles.month, { color: colors.ink }]}>

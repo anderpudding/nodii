@@ -33,10 +33,13 @@ export function Goals({
   client,
   userId,
   onClose,
+  backLabel = t('settings.back'),
 }: {
   client: NodiiClient;
   userId: string;
   onClose(): void;
+  /** 열린 곳(설정·오늘 메뉴)으로 돌아가는 버튼 이름. */
+  backLabel?: string;
 }) {
   const { colors } = useTheme();
   const social = useContext(VisibilityContext);
@@ -57,7 +60,7 @@ export function Goals({
         hostOnly
         testID="goal-editor-host"
         title={t('goal.manage')}
-        back={t('settings.back')}
+        back={backLabel}
         onClose={() => setEditing(undefined)}
       >
         <GoalEditor
@@ -74,7 +77,7 @@ export function Goals({
   return (
     <ManagementScreen
       title={t(archived ? 'goal.archived.title' : 'goal.manage')}
-      back={t(archived ? 'goal.back' : 'settings.back')}
+      back={archived ? t('goal.back') : backLabel}
       testID="goals-screen"
       swipeRows
       onClose={() => {

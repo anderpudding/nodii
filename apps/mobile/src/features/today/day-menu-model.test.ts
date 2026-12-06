@@ -7,8 +7,6 @@ const base = {
   ready: true,
   busy: false,
   count: 2,
-  importCount: 3,
-  overdueStatus: 'success' as const,
 };
 it('오늘에만 가져오기를 켜고 지난날과 앞날에도 항목을 유지한다', () => {
   expect(dayMenuReasons(base)).toEqual({ import: null, targets: null });
@@ -17,12 +15,13 @@ it('오늘에만 가져오기를 켜고 지난날과 앞날에도 항목을 유�
       import: 'day.menu.todayOnly',
       targets: null,
     });
-  expect(dayMenuReasons({ ...base, count: 0, importCount: 0 })).toEqual({
-    import: 'day.menu.noOverdue',
+  // 가져올 날짜는 메뉴를 연 뒤에 고르므로, 오늘 미완료가 없어도 가져오기는 켜 둔다.
+  expect(dayMenuReasons({ ...base, count: 0 })).toEqual({
+    import: null,
     targets: 'day.menu.noIncomplete',
   });
 });
-it('조회와 저장 중 이유를 표시하고 지난 할 일 조회 실패는 이동·삭제를 막지 않는다', () => {
+it('조회와 저장 중 이유를 표시한다', () => {
   expect(dayMenuReasons({ ...base, ready: false })).toEqual({
     import: 'day.menu.loading',
     targets: 'day.menu.loading',
@@ -31,13 +30,6 @@ it('조회와 저장 중 이유를 표시하고 지난 할 일 조회 실패는 
     import: 'day.menu.busy',
     targets: 'day.menu.busy',
   });
-  expect(dayMenuReasons({ ...base, overdueStatus: 'error' })).toEqual({
-    import: 'day.menu.overdueFailed',
-    targets: null,
-  });
-  expect(dayMenuReasons({ ...base, overdueStatus: 'pending' }).import).toBe(
-    'day.menu.overdueLoading',
-  );
 });
 it('목표별 맨 아래 키를 만들고 원래 정렬을 유지한다', () => {
   const row = (id: string, goalId: string, sortKey: string, date = '2026-10-10'): TodoRecord => ({
