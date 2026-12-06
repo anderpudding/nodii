@@ -105,7 +105,7 @@ pnpm dev             # Tauri 앱 / pnpm dev:web: 브라우저 미리보기
 - 목표는 **보관(`archived_at`)**이 기본. 보관한 목표에는 새 항목을 추가할 수 없고, 과거에 만든 할 일은 그 날짜에서 계속 보입니다.
 - 정렬: 목표 `sortKey` 순 → 목표 안에서 항목 `sortKey` 순. 정렬 키는 `fractional-indexing`으로 만들고, 비교는 **바이트 순서**(`a < b`, `localeCompare` 금지). 순서 변경 시 한 행만 UPDATE.
 - ID는 클라이언트에서 `crypto.randomUUID()`로 만들어 INSERT에 포함합니다(낙관적 업데이트).
-- 지난 미완료 할 일은 **자동 이월하지 않습니다.** 오늘 화면의 "가져오기" 버튼으로만, 최근 `OVERDUE_LOOKBACK_DAYS`(7)일, 보관 목표 제외, 목표별 맨 아래로 이동(`move_todos` RPC).
+- 지난 미완료 할 일은 **자동 이월하지 않습니다.** 오늘 화면 메뉴의 "지난 미완료 할 일 가져오기"에서 **사용자가 고른 지난 날짜 하루**의 미완료만, 보관 목표 제외, 목표별 맨 아래로 이동(`move_todos` RPC). 기간 제한은 없고 오늘·앞날은 고를 수 없습니다(요구사항 TODO-10 v2.1). 예전 7일 규칙(`OVERDUE_LOOKBACK_DAYS`, `['overdue', today]`)은 macOS 전환 때 지웁니다.
 
 ### 루틴
 
@@ -118,7 +118,7 @@ pnpm dev             # Tauri 앱 / pnpm dev:web: 브라우저 미리보기
 
 - **서버가 기준 데이터.** 클라이언트는 TanStack Query 캐시만 가집니다. 서버 데이터를 Zustand에 복사하지 마세요(Zustand는 선택 날짜, 보기 모드 같은 UI 상태만).
 - 모든 쓰기는 **낙관적 업데이트**: `onMutate` 스냅샷 → 캐시 수정 → 요청 → 실패 시 롤백 + 토스트. **실패를 조용히 삼키지 않습니다**(NFR-12).
-- 쿼리 키는 설계서 §8을 따릅니다: `['goals']`, `['routines']`, `['todos', monthKey]`, `['routineLogs', monthKey]`, `['overdue', today]`.
+- 쿼리 키는 설계서 §8을 따릅니다: `['goals']`, `['routines']`, `['todos', monthKey]`, `['routineLogs', monthKey]`, `['overdue', today]`(macOS 전용, 폐지 예정).
   - ⚠️ 월 캐시 범위는 **42칸 그리드**라서 인접한 달과 날짜가 겹칩니다. 할 일/로그를 패치할 때는 해당 날짜를 범위에 포함하는 **캐시된 모든 monthKey**를 패치하세요.
   - 그리드 범위는 주 시작 요일에 따라 달라지므로, 주 시작 요일을 바꾸면 월 캐시를 무효화합니다.
 - 하루 목록과 캘린더 집계는 별도 요청 없이 캐시에서 `core.buildDay`/`summarizeMonth`로 계산(`useMemo`).
