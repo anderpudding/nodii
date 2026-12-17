@@ -165,3 +165,56 @@ it('keeps the chosen day, shows only a report action, and moves to today from th
     await client.auth.dispose();
   }
 });
+
+it('hides a friend’s goals that have no todos or routines on the picked day', async () => {
+  const date = '2026-11-13';
+  const client = createTestClient();
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const goals = [
+    mapGoal({ ...goalRow, user_id: 'friend', visibility: 'followers' }),
+    mapGoal({ ...goalRow, id: 'empty', name: '빈 목표', sort_key: 'a1', user_id: 'friend' }),
+  ];
+  const range = monthGridRange(monthKeyOf(date), 0);
+  cache.setQueryData(['friend', 'friend', range.from, range.to], {
+    goals,
+    todos: [mapTodo({ ...todoRow, date, user_id: 'friend' })],
+    routines: [],
+    logs: [],
+  });
+  cache.setQueryDefaults(['friend'], { staleTime: Infinity });
+  const view = render(
+    <QueryClientProvider client={cache}>
+      <FriendDay
+        friendId="friend"
+        client={client}
+        date={date}
+        today={date}
+        profile={{ timezone: 'UTC', weekStart: 0 }}
+        onSelect={() => {}}
+      />
+    </QueryClientProvider>,
+  );
+  try {
+    const list = within(screen.getByRole('region', { name: '목표별 할 일 목록' }));
+    expect(list.getByText(goalRow.name)).toBeTruthy();
+    expect(list.queryByText('빈 목표')).toBeNull();
+    view.rerender(
+      <QueryClientProvider client={cache}>
+        <FriendDay
+          friendId="friend"
+          client={client}
+          date="2026-11-14"
+          today={date}
+          profile={{ timezone: 'UTC', weekStart: 0 }}
+          onSelect={() => {}}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('할 일 없음')).toBeTruthy();
+    expect(screen.queryByText(goalRow.name)).toBeNull();
+  } finally {
+    view.unmount();
+    cache.clear();
+    await client.auth.dispose();
+  }
+});
