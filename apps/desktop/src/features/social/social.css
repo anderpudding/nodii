@@ -331,6 +331,15 @@
   font-size: 22px;
   line-height: 1;
 }
+/* 프로필 탭 하위 화면의 "‹ 프로필"은 본문을 밀어내지 않게 창 머리줄(신호등·도구 버튼 줄)에 둔다.
+   왼쪽 380 칸 바로 오른쪽, 하위 화면 본문의 왼쪽 여백에 맞춘다. 좁은 창에서는 신호등과 겹치므로 본문에 둔다. */
+.social-panel .social-back {
+  position: fixed;
+  z-index: 1;
+  top: calc((var(--window-header-height) - 36px) / 2);
+  left: calc(380px + clamp(16px, 4vw, 48px) - 8px);
+  height: 36px;
+}
 .social-detail-form {
   margin-top: 64px;
   max-width: 600px;
@@ -584,6 +593,9 @@
 @media (max-width: 760px) {
   .social-profile[data-panel='true'] .social-own {
     display: none;
+  }
+  .social-panel .social-back {
+    position: static;
   }
   .social-settings .settings-grid {
     grid-template-columns: 1fr;
