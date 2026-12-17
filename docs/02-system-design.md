@@ -4,7 +4,7 @@
 > 확정된 결정: **macOS 전용** · **Tauri v2 + React + TypeScript** · **Supabase(로그인 + 클라우드 DB)** · MVP 기능 = 목표·할 일 / 월간 캘린더 / 루틴 · **이메일 OTP 로그인** · **Mac App Store 출시**
 > v0.2 변경: 루틴 규칙 수정 시 범위 선택과 분할(§6.4), 지난 미완료 할 일 가져오기(§6.6), OTP 확정(§6.5), RPC 함수 2개(§4.5)
 > v0.3 변경: Mac App Store 배포 파이프라인과 샌드박스(§11), 자체 업데이트 제거, 심사용 데모 계정(§6.5), 최소 지원 버전 확인(§6.7, `app_config` 테이블)
-> v1.6 변경: 지난 미완료 할 일 가져오기를 **고른 지난 날짜 하루**에서 가져오도록 변경하고 7일 기간·`['overdue', today]` 조회를 폐지(§6.6, §7, §8, ADR-015). iOS 먼저, macOS는 다음 업데이트에서 전환
+> v1.6 변경: 지난 미완료 할 일 가져오기를 **고른 지난 날짜 하루**에서 가져오도록 변경하고 7일 기간·`['overdue', today]` 조회를 폐지(§6.6, §7, §8, ADR-015). iOS(v3.2)·macOS(2026-12-16) 모두 전환
 > v1.5 변경: v2 모바일(iOS) 아키텍처 §14 추가 — Expo 앱 위치, 저장소 어댑터, 캐시 영속화, 문구 카탈로그, 제스처 계층, 배포. ADR-018~021
 > v1.4 변경: 실사용 피드백 반영(요구사항 §8.3) — 목록 영역만 스크롤·스크롤바 숨김, 날짜 헤더의 하루 메뉴(TODO-10~12), 최소 창 400×600과 좁은 폭 주간 보기(CAL-07), 캘린더 빈 날 상자(CAL-02), 하루 목록의 루틴 추가 진입점 제거 — 모두 §7
 > v1.3 변경: 1단계 DB 구현 반영 — 테이블 권한 명시·물리 DELETE는 `routine_logs`만(§4.2, §4.3), `ensure_active_goal` 동시 보관 잠금(§4.5), `delete_my_account` RPC(§4.5), RPC 타입 주의(§4.5), 보안·테스트 표(§9, §10), ADR-017
@@ -528,7 +528,6 @@ monthly : monthsBetween(startDate, date) % repeatEvery == 0
 | `todayISO(tz)` | 사용자 시간대 기준 오늘 날짜 |
 | `ruleChanged(before, after)` | 반복 규칙 필드(`freq`, `repeatEvery`, `byWeekday`, `byMonthday`, `startDate`)가 바뀌었는지 판정. 제목과 목표만 바뀌었으면 `false` |
 | `needsScopePrompt(routine, after, today)` | `ruleChanged && routine.startDate < today`일 때만 적용 범위를 묻는 창을 띄움 (ROUT-08) |
-| `planOverdueMove(overdueTodos, todayTodos, today)` | 가져올 할 일마다 목표별 맨 아래 정렬 키를 계산해서 `move_todos` 인자를 만듦 (TODO-10). **v1.6: 폐지 예정** — 고른 날짜 가져오기는 묶음 옮기기(TODO-11)와 같은 목표별 맨 아래 계획을 쓴다. macOS 전환 때 이 함수와 `OVERDUE_LOOKBACK_DAYS`를 지운다 |
 
 **계산 비용:** 한 달(최대 42칸) × 루틴 50개 = 약 2,100번 판정이라 무시할 만한 수준입니다.
 **테스트 필수 케이스:** 윤년 2월 29일, 31일 규칙 × 30일까지 있는 달, 29·30·31일 규칙 × 2월, 주 시작 요일 차이, `repeatEvery > 1`, 종료일 당일, DST 전환일, 분할 직후 전날과 당일의 표시.
@@ -643,7 +642,7 @@ flowchart TD
 5. 보관된 목표의 할 일은 가져오지 않습니다(GOAL-05). 필터는 `['goals']` 캐시로 클라이언트에서 적용합니다.
 
 - 자동 이월은 하지 않습니다. 사용자가 고를 때만 옮깁니다.
-- 기간 제한은 없습니다(v1.6). 예전 7일 규칙(`OVERDUE_LOOKBACK_DAYS`, `['overdue', today]`, `planOverdueMove`)은 macOS가 아직 쓰고 있으며, macOS를 이 흐름으로 바꿀 때 함께 지웁니다.
+- 기간 제한은 없습니다(v1.6). 예전 7일 규칙(`OVERDUE_LOOKBACK_DAYS`, `['overdue', today]`, `planOverdueMove`, `listOverdue`)은 두 앱에서 모두 쓰지 않게 되어 2026-12-16에 지웠습니다.
 
 ### 6.7 최소 지원 버전 확인 (SET-05)
 App Store는 사용자가 업데이트를 미룰 수 있어서, DB 스키마를 바꿀 때 오래된 앱이 깨질 수 있습니다.
@@ -702,7 +701,6 @@ App Store는 사용자가 업데이트를 미룰 수 있어서, DB 스키마를 
 | `['routines']` | 삭제되지 않은 루틴 전체 | 루틴 변경, Realtime routines |
 | `['todos', monthKey]` | 캘린더 한 화면(42칸) 범위의 할 일 | 할 일 변경 시 해당 날짜가 속한 monthKey 캐시 패치 |
 | `['routineLogs', monthKey]` | 같은 범위의 루틴 로그 | 로그 변경 |
-| `['overdue', today]` | 최근 7일의 미완료 할 일. **v1.6: 폐지 예정**(iOS는 쓰지 않음, macOS 전환 때 제거) | 할 일 완료, 날짜 변경, 가져오기, 날짜가 바뀌는 자정 |
 
 - 하루 목록과 캘린더 집계는 **별도 요청 없이** 위 캐시에서 `core` 함수로 계산합니다(`useMemo`). 네트워크 요청 수가 최소화됩니다.
 - 이전/다음 달은 미리 불러와서(prefetch) 월 이동 300ms 목표를 맞춥니다.
