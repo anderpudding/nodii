@@ -20,9 +20,7 @@ function Restored({ children }: { children: ReactNode }) {
 function shouldPersist(query: Query) {
   return (
     query.state.data !== undefined &&
-    ['profile', 'goals', 'todos', 'routines', 'routineLogs', 'overdue'].includes(
-      String(query.queryKey[0]),
-    )
+    ['profile', 'goals', 'todos', 'routines', 'routineLogs'].includes(String(query.queryKey[0]))
   );
 }
 

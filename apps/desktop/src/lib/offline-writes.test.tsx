@@ -6,9 +6,9 @@ import {
   OfflineWriteError,
   mapGoal,
   mapTodo,
+  useBulkMoveTodos,
   useToggleTodo,
   useSetRoutineLog,
-  useImportOverdue,
 } from '@nodii/api';
 import { createTestClient } from '../test/auth-fixtures';
 import { goalRow, todoRow } from '../test/data-fixtures';
@@ -31,7 +31,7 @@ it('체크·루틴 완료·가져오기를 낙관적 변경과 HTTP 요청 전�
     () => ({
       todo: useToggleTodo(client, 0, todoRow.id, { onError }),
       log: useSetRoutineLog(client, 0, 'routine', todoRow.date, { onError }),
-      overdue: useImportOverdue(client, 0, { onError }),
+      move: useBulkMoveTodos(client, 0, { onError }),
     }),
     { wrapper },
   );
@@ -44,10 +44,10 @@ it('체크·루틴 완료·가져오기를 낙관적 변경과 HTTP 요청 전�
       result.current.log.mutateAsync({ routineId: 'routine', date: todoRow.date, status: 'done' }),
     ).rejects.toBeInstanceOf(OfflineWriteError);
     await expect(
-      result.current.overdue.mutateAsync({
-        overdue: before,
+      result.current.move.mutateAsync({
+        todos: before,
         moves: [{ id: todoRow.id, sort_key: 'a1' }],
-        today: '2026-10-01',
+        date: '2026-10-01',
       }),
     ).rejects.toBeInstanceOf(OfflineWriteError);
   });

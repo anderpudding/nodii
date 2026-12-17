@@ -36,7 +36,6 @@ export function useBulkMoveTodos(client: NodiiClient, weekStart: 0 | 1, options:
     onSuccess: (_, input, snapshots) => {
       commitTodoMove(cache, snapshots ?? [], input.todos, rows(input), weekStart);
       void cache.invalidateQueries({ queryKey: ['todos'] });
-      void cache.invalidateQueries({ queryKey: ['overdue'] });
     },
     onError: (error, input, snapshots) => {
       rollbackTodoMove(cache, snapshots ?? [], input.todos);
@@ -79,14 +78,12 @@ export function useBulkDeleteTodos(
     },
     onSuccess: (saved, input, snapshots) => {
       commitTodoMove(cache, snapshots ?? [], input.todos, saved, weekStart);
-      void cache.invalidateQueries({ queryKey: ['overdue'] });
       void cache.invalidateQueries({ queryKey: ['goalContents'] });
     },
     onError: (error, input, snapshots) => {
       rollbackTodoMove(cache, snapshots ?? [], input.todos);
       // 200개 단위 요청 중 일부만 성공한 경우 서버의 실제 상태도 다시 확인한다.
       void cache.invalidateQueries({ queryKey: ['todos'] });
-      void cache.invalidateQueries({ queryKey: ['overdue'] });
       options.onError(error, () => mutation.mutate(input));
     },
   });

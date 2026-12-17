@@ -25,7 +25,6 @@ it('채널만 끊겨도 체크를 HTTP로 저장하고 배지는 오프라인과
   cache.setQueryData(['todos', '2026-09'], [mapTodo(todoRow)]);
   cache.setQueryData(['routines'], []);
   cache.setQueryData(['routineLogs', '2026-09'], []);
-  cache.setQueryData(['overdue', todoRow.date], []);
   const savedRow = {
     ...todoRow,
     is_done: true,

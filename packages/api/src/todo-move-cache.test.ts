@@ -39,24 +39,6 @@ it('겹치지 않는 월로 이동할 때 이전 캐시에서 빼고 새 캐시�
   expect(cache.getQueryData(queryKeys.todos('2026-09'))).toEqual([todo]);
   expect(cache.getQueryData(queryKeys.todos('2026-12'))).toEqual([]);
 });
-it('가져오기 실패 시 원래 월·오늘 월·지난 목록을 복원하고 다른 행의 추가를 보존한다', async () => {
-  const old = { ...todo, date: '2026-09-27' };
-  const archived = { ...old, id: 'archived', goalId: 'archived' };
-  const today = '2026-10-04';
-  cache.setQueryData(queryKeys.todos('2026-09'), [old]);
-  cache.setQueryData(queryKeys.todos('2026-10'), []);
-  cache.setQueryData(queryKeys.overdue(today), [old, archived]);
-  const next = { ...old, date: today, sortKey: 'a1' };
-  const snapshots = await beginTodoMove(cache, [old], [next], 1, today);
-  expect(cache.getQueryData(queryKeys.overdue(today))).toEqual([]);
-  expect(cache.getQueryData(queryKeys.todos('2026-10'))).toEqual([next]);
-  const concurrent = { ...next, id: 'other' };
-  cache.setQueryData(queryKeys.todos('2026-10'), [next, concurrent]);
-  rollbackTodoMove(cache, snapshots, [old]);
-  expect(cache.getQueryData(queryKeys.todos('2026-09'))).toEqual([old]);
-  expect(cache.getQueryData(queryKeys.todos('2026-10'))).toEqual([concurrent]);
-  expect(cache.getQueryData(queryKeys.overdue(today))).toEqual([old, archived]);
-});
 it('요청 중 열린 월을 성공 시 패치하지만 로그아웃 뒤에는 캐시를 되살리지 않는다', async () => {
   cache.setQueryData(queryKeys.todos('2026-09'), [todo]);
   const next = { ...todo, date: '2026-10-01' };
@@ -70,13 +52,9 @@ it('요청 중 열린 월을 성공 시 패치하지만 로그아웃 뒤에는 �
   expect(cache.getQueryCache().getAll()).toHaveLength(0);
 });
 
-it('여러 행 삭제·복원은 겹치는 월과 overdue에 반영하고 실패 시 다른 행을 보존한다', async () => {
+it('여러 행 삭제·복원은 겹치는 월에 반영하고 실패 시 다른 행을 보존한다', async () => {
   const rows = [todo, { ...todo, id: 'b', sortKey: 'a1' }];
-  const keys = [
-    queryKeys.todos('2026-09'),
-    queryKeys.todos('2026-10'),
-    queryKeys.overdue('2026-10-01'),
-  ];
+  const keys = [queryKeys.todos('2026-09'), queryKeys.todos('2026-10')];
   for (const key of keys) cache.setQueryData(key, rows);
   const removed = rows.map((row) => ({ ...row, deletedAt: 'deleted' }));
   const snapshots = await beginTodoMove(cache, rows, removed, 1);

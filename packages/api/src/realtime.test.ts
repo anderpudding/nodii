@@ -73,7 +73,6 @@ describe('Realtime 캐시', () => {
       const cache = setup();
       for (const month of ['2026-09', '2026-10', '2026-11'])
         cache.setQueryData(['todos', month], month === '2026-11' ? [] : [mapTodo(todo)]);
-      cache.setQueryData(['overdue', '2026-10-02'], []);
       const next = { ...todo, date: '2026-11-12', updated_at: '2026-09-01T00:00:00.123457Z' };
       apply(
         cache,
@@ -83,7 +82,6 @@ describe('Realtime 캐시', () => {
       expect(cache.getQueryData(['todos', '2026-09'])).toEqual([]);
       expect(cache.getQueryData(['todos', '2026-10'])).toEqual([]);
       expect(cache.getQueryData(['todos', '2026-11'])).toEqual([mapTodo(next)]);
-      expect(cache.getQueryState(['overdue', '2026-10-02'])?.isInvalidated).toBe(true);
     },
   );
   it('INSERT를 겹친 월에 추가하지만 조회하지 않은 월 캐시는 만들지 않는다', () => {

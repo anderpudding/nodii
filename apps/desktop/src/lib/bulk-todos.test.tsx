@@ -9,7 +9,7 @@ import { todoRow } from '../test/data-fixtures';
 import { server } from '../test/server';
 
 it.each([false, true])(
-  '일괄 삭제 훅은 겹치는 월·overdue를 갱신하고 실패=%s일 때 롤백한다',
+  '일괄 삭제 훅은 겹치는 월을 갱신하고 실패=%s일 때 롤백한다',
   async (fail) => {
     const client = createTestClient();
     const cache = new QueryClient();
@@ -17,7 +17,6 @@ it.each([false, true])(
     const keys = [
       ['todos', '2026-09'],
       ['todos', '2026-10'],
-      ['overdue', '2026-10-01'],
     ];
     for (const key of keys) cache.setQueryData(key, rows);
     let release!: () => void;

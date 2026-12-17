@@ -4,5 +4,4 @@ export const queryKeys = {
   routines: () => ['routines'] as const,
   todos: (monthKey: string) => ['todos', monthKey] as const,
   routineLogs: (monthKey: string) => ['routineLogs', monthKey] as const,
-  overdue: (today: string) => ['overdue', today] as const,
 };

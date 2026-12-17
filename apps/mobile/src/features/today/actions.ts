@@ -50,10 +50,8 @@ export function mutationTouchesTodo(value: unknown, id: string): boolean {
   if (!value || typeof value !== 'object') return false;
   if ('id' in value && value.id === id) return true;
   if ('todo' in value && mutationTouchesTodo(value.todo, id)) return true;
-  const groups = ['todos' in value ? value.todos : null, 'overdue' in value ? value.overdue : null];
-  return groups.some(
-    (rows) => Array.isArray(rows) && rows.some((row: unknown) => mutationTouchesTodo(row, id)),
-  );
+  const rows = 'todos' in value ? value.todos : null;
+  return Array.isArray(rows) && rows.some((row: unknown) => mutationTouchesTodo(row, id));
 }
 
 // ROUT-07/MOB-01: 루틴에는 날짜 이동·삭제 대신 건너뛰기·종료 선택을 제공한다.

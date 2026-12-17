@@ -9,7 +9,7 @@ export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 export const CACHE_BUSTER = `nodii-mobile:${version}:1`;
 const activeCaches = new WeakMap<QueryClient, ReturnType<typeof createUserCache>>();
 const deleting = new Map<string, Promise<void>>();
-const prefixes = ['profile', 'goals', 'todos', 'routines', 'routineLogs', 'overdue'];
+const prefixes = ['profile', 'goals', 'todos', 'routines', 'routineLogs'];
 
 /** SYNC-04: 재조회 실패 뒤에도 마지막 성공 데이터를 보관하고 인증 쿼리는 제외한다. */
 export function shouldPersistQuery(query: Query): boolean {

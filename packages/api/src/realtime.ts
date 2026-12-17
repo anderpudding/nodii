@@ -134,7 +134,6 @@ export function applyRealtimeEvent(
       row,
       (key) => months.includes(String(key[1])),
     );
-    void cache.invalidateQueries({ queryKey: ['overdue'] });
     return;
   }
   if (event.table === 'goals') {
@@ -147,7 +146,6 @@ export function applyRealtimeEvent(
       row,
       () => !row?.deletedAt,
     );
-    void cache.invalidateQueries({ queryKey: ['overdue'] });
     return;
   }
   const row = event.eventType === 'DELETE' ? undefined : mapRoutine(event.new);

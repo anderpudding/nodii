@@ -175,19 +175,6 @@ it('날짜 이동은 한 행의 날짜·키만 UPDATE하고 일괄 이동은 mov
     p_date: '2026-10-01',
   });
 });
-it('최근 7일 미완료·삭제 제외 조건을 서버에 전달한다', async () => {
-  const { listOverdue } = await import('./todos');
-  const { client, fetch } = setup([todo]);
-  await listOverdue(client, goal.user_id, '2026-10-01');
-  const url = String(fetch.mock.calls[0]![0]);
-  for (const filter of [
-    'is_done=eq.false',
-    'deleted_at=is.null',
-    'date=gte.2026-09-24',
-    'date=lte.2026-09-30',
-  ])
-    expect(url).toContain(filter);
-});
 
 it('목표 확인 개수는 본문 없이 정확한 개수를 요청하고 삭제된 행은 제외한다', async () => {
   const { countGoalContents } = await import('../settings');

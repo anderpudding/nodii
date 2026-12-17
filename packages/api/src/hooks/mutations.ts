@@ -44,8 +44,6 @@ export function useRowMutation<V, T extends MutationRow>(
     onSuccess: (row, value, snapshots) => {
       commitOptimistic(cache, snapshots ?? [], keys(value), row);
       void cache.invalidateQueries({ queryKey: ['goalContents'] });
-      if (key[1] === 'todo' || key[1] === 'goal')
-        void cache.invalidateQueries({ queryKey: ['overdue'] });
     },
     onError: (error, value, snapshots) => {
       rollbackOptimistic(cache, snapshots ?? [], optimistic(value).id);
