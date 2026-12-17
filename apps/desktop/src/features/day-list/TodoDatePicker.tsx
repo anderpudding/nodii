@@ -6,8 +6,14 @@ import { CalendarGrid } from '../calendar/CalendarGrid';
 /** 단건·하루 이동에서 같은 날짜 선택과 키보드 포커스 경로를 사용한다. */
 export function TodoDatePicker({
   onReturnFocus,
+  help = t('todo.move.help'),
+  label = t('todo.move.picker'),
   ...calendar
-}: Parameters<typeof CalendarGrid>[0] & { onReturnFocus: () => void }) {
+}: Parameters<typeof CalendarGrid>[0] & {
+  onReturnFocus: () => void;
+  help?: string;
+  label?: string;
+}) {
   return (
     <Popover.Portal>
       <Popover.Content
@@ -15,7 +21,7 @@ export function TodoDatePicker({
         align="end"
         sideOffset={8}
         collisionPadding={8}
-        aria-label={t('todo.move.picker')}
+        aria-label={label}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           requestAnimationFrame(() =>
@@ -28,7 +34,7 @@ export function TodoDatePicker({
         }}
       >
         <div className="date-popover-heading">
-          <p className="supporting">{t('todo.move.help')}</p>
+          <p className="supporting">{help}</p>
           <Popover.Close asChild>
             <Button variant="ghost">{t('mobile.add.cancel')}</Button>
           </Popover.Close>

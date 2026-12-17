@@ -502,21 +502,32 @@ it('날짜 선택 팝오버는 캘린더를 공유하고 오늘인 항목의 오
   expect(picker.isConnected).toBe(false);
   await waitFor(() => expect(document.activeElement).toBe(menuButton));
 });
-it('하루 메뉴의 가져오기는 보관·완료·8일 전을 제외하고 실패 시 캐시를 복원한다', async () => {
+/** 메뉴의 "지난 미완료 할 일 가져오기"에서 날짜 선택 화면을 열고 고른 날을 누른다. */
+async function importFrom(user: ReturnType<typeof userEvent.setup>, day: string, back = 0) {
+  await user.click(screen.getByRole('button', { name: '하루 메뉴' }));
+  await user.click(await screen.findByRole('menuitem', { name: '지난 미완료 할 일 가져오기' }));
+  const picker = within(screen.getByRole('dialog', { name: '가져올 날짜 고르기' }));
+  for (let i = 0; i < back; i += 1)
+    await user.click(picker.getByRole('button', { name: '이전 달' }));
+  await user.click(picker.getByRole('button', { name: day }));
+}
+it('하루 메뉴의 가져오기는 고른 날의 보관·완료를 빼고 실패 시 캐시를 복원한다', async () => {
   const today = '2026-10-04';
   useUIStore.setState({ today, selectedDate: today });
-  const overdueRow = { ...todoRow, date: '2026-09-27' };
+  const pastRow = { ...todoRow, date: '2026-09-27' };
   const rows = [
-    overdueRow,
-    { ...overdueRow, id: 'archived', goal_id: 'archived-goal' },
-    { ...overdueRow, id: 'too-old', date: '2026-09-26' },
-    { ...overdueRow, id: 'done', is_done: true },
+    pastRow,
+    { ...pastRow, id: 'archived', goal_id: 'archived-goal' },
+    { ...pastRow, id: 'other-day', date: '2026-09-26' },
+    { ...pastRow, id: 'done', is_done: true },
   ];
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const rpc = vi.fn(async () => {
+  let body: { p_moves: { id: string }[] } | undefined;
+  const rpc = vi.fn(async ({ request }: { request: Request }) => {
+    body = (await request.json()) as typeof body;
     await gate;
     return HttpResponse.json({ message: 'failure' }, { status: 403 });
   });
@@ -538,67 +549,50 @@ it('하루 메뉴의 가져오기는 보관·완료·8일 전을 제외하고 �
   const { user, cache } = setup(1);
   const main = within(screen.getByRole('main'));
   const list = within(main.getByRole('region', { name: '목표별 할 일 목록' }));
-  await user.click(main.getByRole('button', { name: '하루 메뉴' }));
-  const menu = within(await screen.findByRole('menu'));
-  const importItem = await menu.findByRole('menuitem', { name: /지난 미완료 할 일 1개 가져오기/ });
-  // 목록과 overdue가 준비되어 실제 가져오기가 가능한 상태의 원본 캐시를 잡는다.
-  await waitFor(() => expect(importItem.getAttribute('aria-disabled')).not.toBe('true'));
-  const oldMonth = cache.getQueryData(queryKeys.todos('2026-09'));
-  const todayMonth = cache.getQueryData(queryKeys.todos('2026-10'));
-  const oldOverdue = cache.getQueryData(queryKeys.overdue(today));
-  await user.click(importItem);
-  await waitFor(() => expect(main.queryByText('지난 미완료 할 일 1개')).toBeNull());
+  await findAddTodoButton();
+  await importFrom(user, '2026년 9월 27일', 1);
+  await waitFor(() => expect(rpc).toHaveBeenCalledOnce());
+  expect(body!.p_moves.map((move) => move.id)).toEqual([pastRow.id]);
   expect(await list.findByRole('button', { name: '책 읽기 완료' })).toBeTruthy();
   await act(async () => release());
   expect(await screen.findByText('저장하지 못했어요')).toBeTruthy();
-  await user.click(main.getByRole('button', { name: '하루 메뉴' }));
-  const reopenedMenu = within(await screen.findByRole('menu'));
-  expect(
-    await reopenedMenu.findByRole('menuitem', { name: /지난 미완료 할 일 1개 가져오기/ }),
-  ).toBeTruthy();
-  expect(cache.getQueryData(queryKeys.todos('2026-09'))).toEqual(
-    expect.arrayContaining(oldMonth as unknown[]),
-  );
-  expect(cache.getQueryData(queryKeys.todos('2026-10'))).toEqual(todayMonth);
-  expect(cache.getQueryData(queryKeys.overdue(today))).toEqual(
-    expect.arrayContaining(oldOverdue as unknown[]),
-  );
-  expect(cache.getQueryData(queryKeys.overdue(today))).toHaveLength(
-    (oldOverdue as unknown[]).length,
-  );
-  await user.keyboard('{Escape}');
+  await waitFor(() => expect(list.queryByRole('button', { name: '책 읽기 완료' })).toBeNull());
+  for (const month of ['2026-09', '2026-10'])
+    expect(
+      cache
+        .getQueryData<{ id: string; date: string }[]>(queryKeys.todos(month))
+        ?.find((todo) => todo.id === pastRow.id)?.date ?? pastRow.date,
+    ).toBe(pastRow.date);
   await user.click(main.getByRole('button', { name: '이전 날' }));
   await user.click(main.getByRole('button', { name: '하루 메뉴' }));
   const previousDayMenu = within(await screen.findByRole('menu'));
   expect(
-    previousDayMenu.getByRole('menuitem', { name: /지난 미완료/ }).getAttribute('aria-disabled'),
+    previousDayMenu
+      .getByRole('menuitem', { name: '지난 미완료 할 일 가져오기' })
+      .getAttribute('aria-disabled'),
   ).toBe('true');
 });
-it('가져올 항목이 없으면 배너를 숨기고 오늘이 아니면 overdue를 조회하지 않는다', async () => {
-  useUIStore.setState({ selectedDate: '2026-10-01' });
+it('고른 날에 미완료가 없으면 쓰지 않고 안내하며 지난 7일 조회를 하지 않는다', async () => {
   const overdueRequests = vi.fn();
+  const rpc = vi.fn(() => new HttpResponse(null, { status: 204 }));
   server.use(
     http.get(`${baseUrl}/rest/v1/todos`, ({ request }) => {
       if (new URL(request.url).searchParams.has('is_done')) overdueRequests();
       return HttpResponse.json([]);
     }),
+    http.post(`${baseUrl}/rest/v1/rpc/move_todos`, rpc),
   );
   const { user } = setup();
   await findAddTodoButton();
+  await importFrom(user, '2026년 9월 29일');
+  expect(await screen.findByText('그날에는 가져올 미완료 할 일이 없어요')).toBeTruthy();
+  expect(rpc).not.toHaveBeenCalled();
   expect(overdueRequests).not.toHaveBeenCalled();
-  expect(screen.queryByRole('button', { name: '가져오기' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: '오늘' }));
-  await waitFor(() => expect(overdueRequests).toHaveBeenCalledOnce());
-  expect(screen.queryByRole('button', { name: '가져오기' })).toBeNull();
 });
 
 it('가져오기 성공 뒤 실행 취소는 원래 날짜와 정렬 키를 복원한다', async () => {
   useUIStore.setState({ today: '2026-10-01', selectedDate: '2026-10-01' });
   let row = { ...todoRow };
-  const restore = vi.fn(async ({ request }: { request: Request }) => {
-    row = { ...row, ...((await request.json()) as object) };
-    return HttpResponse.json(row);
-  });
   server.use(
     http.get(`${baseUrl}/rest/v1/todos`, ({ request }) => {
       const params = new URL(request.url).searchParams;
@@ -613,26 +607,21 @@ it('가져오기 성공 뒤 실행 취소는 원래 날짜와 정렬 키를 복�
       return HttpResponse.json(row.date >= from && row.date <= to ? [row] : []);
     }),
     http.post(`${baseUrl}/rest/v1/rpc/move_todos`, async ({ request }) => {
-      const body = (await request.json()) as { p_date: string; p_moves: { sort_key: string }[] };
+      const body = (await request.json()) as {
+        p_date: string;
+        p_moves: { sort_key: string }[];
+      };
       row = { ...row, date: body.p_date, sort_key: body.p_moves[0]!.sort_key };
       return new HttpResponse(null, { status: 204 });
     }),
-    http.patch(`${baseUrl}/rest/v1/todos`, restore),
   );
   const { user } = setup();
   await findAddTodoButton();
-  await user.click(screen.getByRole('button', { name: '하루 메뉴' }));
-  await user.click(await screen.findByRole('menuitem', { name: /지난 미완료 할 일 1개 가져오기/ }));
+  await importFrom(user, '2026년 9월 30일');
   expect(await screen.findByRole('button', { name: '책 읽기 완료' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: '가져오기' })).toBeNull();
   await user.click(await screen.findByRole('button', { name: '실행 취소' }));
   await waitFor(() => expect(row.date).toBe(todoRow.date));
-  expect(row.date).toBe(todoRow.date);
   expect(row.sort_key).toBe(todoRow.sort_key);
-  await user.click(screen.getByRole('button', { name: '하루 메뉴' }));
-  expect(
-    await screen.findByRole('menuitem', { name: /지난 미완료 할 일 1개 가져오기/ }),
-  ).toBeTruthy();
 });
 it('월 탐색과 오늘 복귀 후 하루 목록 이동이 캘린더 월을 따라 바꾼다', async () => {
   const { user, cache } = setup();

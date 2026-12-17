@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { buildDay, type Routine } from '@nodii/core';
-import { mapGoal, mapTodo, queryKeys } from '@nodii/api';
+import { mapGoal, mapTodo } from '@nodii/api';
 import { toast, Toaster } from 'sonner';
 import { server } from '../../test/server';
 import { baseUrl, createTestClient } from '../../test/auth-fixtures';
@@ -14,11 +14,11 @@ import { DayMenu } from './DayMenu';
 import { DayView } from './DayView';
 
 afterEach(() => toast.dismiss());
-it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC 키를 만든다', async () => {
-  const today = '2026-10-01';
+it('가져오기는 고른 지난 날의 미완료를 오늘 마지막 루틴 뒤로 옮기고 오늘·앞날은 고를 수 없다', async () => {
+  const today = '2026-09-15';
   useUIStore.setState({ today, selectedDate: today });
   const goal = mapGoal(goalRow);
-  const todo = mapTodo(todoRow);
+  const todo = mapTodo({ ...todoRow, date: '2026-09-14' });
   const routine: Routine = {
     id: 'routine',
     goalId: goal.id,
@@ -33,7 +33,7 @@ it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC
   };
   const items = buildDay({
     goals: [goal],
-    todos: [{ ...todo, date: today }],
+    todos: [],
     routines: [routine],
     logs: [],
     date: today,
@@ -41,6 +41,30 @@ it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC
   }).flatMap((group) => group.items);
   let body: { p_date: string; p_moves: { id: string; sort_key: string }[] } | undefined;
   server.use(
+    http.get(`${baseUrl}/rest/v1/todos`, () =>
+      HttpResponse.json([{ ...todoRow, date: todo.date }]),
+    ),
+    http.get(`${baseUrl}/rest/v1/routines`, () =>
+      HttpResponse.json([
+        {
+          id: routine.id,
+          user_id: goalRow.user_id,
+          goal_id: goal.id,
+          title: routine.title,
+          sort_key: routine.sortKey,
+          freq: 'daily',
+          repeat_every: 1,
+          by_weekday: null,
+          by_monthday: null,
+          start_date: routine.startDate,
+          end_date: null,
+          deleted_at: null,
+          created_at: '',
+          updated_at: '',
+        },
+      ]),
+    ),
+    http.get(`${baseUrl}/rest/v1/routine_logs`, () => HttpResponse.json([])),
     http.post(`${baseUrl}/rest/v1/rpc/move_todos`, async ({ request }) => {
       body = (await request.json()) as typeof body;
       return new HttpResponse(null, { status: 204 });
@@ -48,8 +72,6 @@ it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC
   );
   const client = createTestClient();
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  cache.setQueryData(queryKeys.overdue(today), [todo]);
-  cache.setQueryDefaults(queryKeys.overdue(today), { staleTime: Infinity });
   const view = render(
     <QueryClientProvider client={cache}>
       <DayMenu
@@ -65,7 +87,15 @@ it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC
   try {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '하루 메뉴' }));
-    await user.click(screen.getByRole('menuitem', { name: /지난 미완료 할 일 1개 가져오기/ }));
+    await user.click(screen.getByRole('menuitem', { name: '지난 미완료 할 일 가져오기' }));
+    const picker = screen.getByRole('dialog', { name: '가져올 날짜 고르기' });
+    for (const blocked of ['2026년 9월 15일', '2026년 9월 16일'])
+      expect(
+        within(picker).getByRole('button', { name: blocked }).getAttribute('aria-disabled'),
+      ).toBe('true');
+    await user.click(within(picker).getByRole('button', { name: '2026년 9월 15일' }));
+    expect(body).toBeUndefined();
+    await user.click(within(picker).getByRole('button', { name: '2026년 9월 14일' }));
     await waitFor(() => expect(body?.p_moves).toHaveLength(1));
     expect(body!.p_moves[0]!.sort_key > routine.sortKey).toBe(true);
     expect(body!.p_date).toBe(today);
@@ -79,6 +109,10 @@ it('buildDay의 마지막 루틴을 포함한 todayItems 뒤로 가져오기 RPC
     await client.auth.dispose();
   }
 });
+
+function descriptions() {
+  return screen.getAllByRole('menuitem').map((item) => item.getAttribute('aria-description'));
+}
 
 async function setupDay(rows = [todoRow], date = todoRow.date) {
   useUIStore.setState({ today: todoRow.date, selectedDate: date });
@@ -154,14 +188,20 @@ async function setupDay(rows = [todoRow], date = todoRow.date) {
   };
 }
 
-it('오늘이 아니면 가져오기 이유를 표시하고 미완료 0개면 이동·삭제를 비활성화한다', async () => {
+it('오늘이 아니면 가져오기 이유를 접근성 설명으로 두고 미완료 0개면 이동·삭제를 비활성화한다', async () => {
   const ctx = await setupDay([], '2026-10-01');
   try {
     await ctx.user.click(screen.getByRole('button', { name: '하루 메뉴' }));
-    expect(screen.getByText('오늘 화면에서만 쓸 수 있어요')).toBeTruthy();
     for (const item of screen.getAllByRole('menuitem'))
       expect(item.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getAllByText('미완료 할 일이 없어요')).toHaveLength(2);
+    // 비활성 이유는 화면 글자로 적지 않고 접근성 설명으로만 둔다.
+    expect(screen.queryByText('오늘 화면에서만 쓸 수 있어요')).toBeNull();
+    expect(screen.queryByText('미완료 할 일이 없어요')).toBeNull();
+    expect(descriptions()).toEqual([
+      '오늘 화면에서만 쓸 수 있어요',
+      '미완료 할 일이 없어요',
+      '미완료 할 일이 없어요',
+    ]);
     expect(screen.queryByRole('button', { name: /루틴 추가/ })).toBeNull();
   } finally {
     await ctx.close();
@@ -173,7 +213,7 @@ it('오프라인과 다른 쓰기가 진행 중일 때 하루 메뉴를 비활�
   try {
     act(() => onlineManager.setOnline(false));
     await ctx.user.click(screen.getByRole('button', { name: '하루 메뉴' }));
-    expect(screen.getAllByText('오프라인이라 보기만 할 수 있어요')).toHaveLength(3);
+    expect(descriptions()).toEqual(Array(3).fill('오프라인이라 보기만 할 수 있어요'));
     for (const item of screen.getAllByRole('menuitem'))
       expect(item.getAttribute('aria-disabled')).toBe('true');
     act(() => onlineManager.setOnline(true));
@@ -189,7 +229,9 @@ it('오프라인과 다른 쓰기가 진행 중일 때 하루 메뉴를 비활�
     await act(async () => {
       pending = mutation.execute(undefined);
     });
-    await waitFor(() => expect(screen.getAllByText('저장이 끝나면 쓸 수 있어요')).toHaveLength(3));
+    await waitFor(() =>
+      expect(descriptions()).toEqual(Array(3).fill('저장이 끝나면 쓸 수 있어요')),
+    );
     await act(async () => {
       release();
       await pending;

@@ -25,6 +25,8 @@ interface CalendarProps {
   stampColors?: Map<string, string[]>;
   onMonthChange: (month: string) => void;
   onSelect: (date: string) => void;
+  /** 고를 수 없는 날(예: 가져오기의 오늘·앞날). 방향키 이동은 그대로 두고 선택만 막는다. */
+  isDisabled?: (date: string) => boolean;
 }
 /** 월간 보기와 날짜 선택이 이번 달 날짜와 방향키 탐색을 공유한다 (CAL-01~05). */
 export function CalendarGrid({
@@ -38,6 +40,7 @@ export function CalendarGrid({
   stampColors,
   onMonthChange,
   onSelect,
+  isDisabled,
 }: CalendarProps) {
   const headingId = useId();
   const grid = useRef<HTMLDivElement>(null);
@@ -135,6 +138,7 @@ export function CalendarGrid({
                   month: 'long',
                   day: 'numeric',
                 });
+                const blocked = !!isDisabled?.(date);
                 const label = counts?.total
                   ? completed
                     ? t('calendar.done', { date: formattedDate })
@@ -153,9 +157,13 @@ export function CalendarGrid({
                       className={`calendar-cell weekday-${weekdayOf(date)}${monthKeyOf(date) !== month ? ' calendar-outside' : ''}`}
                       aria-label={label}
                       aria-current={date === today ? 'date' : undefined}
+                      aria-disabled={blocked || undefined}
+                      data-disabled={blocked || undefined}
                       tabIndex={date === tabDate ? 0 : -1}
                       onFocus={() => setFocused(date)}
-                      onClick={() => onSelect(date)}
+                      onClick={() => {
+                        if (!blocked) onSelect(date);
+                      }}
                       onKeyDown={(event) => {
                         const offset = {
                           ArrowLeft: -1,
