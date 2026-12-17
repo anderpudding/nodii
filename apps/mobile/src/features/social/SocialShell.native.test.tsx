@@ -73,7 +73,6 @@ jest.mock('../../../../../packages/api/src/repositories/today-people', () => ({
 }));
 jest.mock('../../../../../packages/api/src/repositories/todos', () => ({
   listTodosInRange: jest.fn(),
-  listOverdue: jest.fn(async () => []),
 }));
 jest.mock('../../../../../packages/api/src/repositories/routine-logs', () => ({
   listLogsInRange: jest.fn(),

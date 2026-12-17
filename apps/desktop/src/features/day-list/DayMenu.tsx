@@ -5,11 +5,11 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import {
+  addDays,
   buildDay,
   keyBetween,
   lastSortKey,
   monthKeyOf,
-  planOverdueMove,
   type DayItem,
   type Goal,
   type Profile,
@@ -22,7 +22,6 @@ import {
   queryKeys,
   useBulkDeleteTodos,
   useBulkMoveTodos,
-  useOverdueTodos,
   type NodiiClient,
   type TodoRecord,
   type TodoMove,
@@ -36,7 +35,11 @@ import { useUIStore } from '../../stores/ui';
 import { formatCalendarDate } from '../calendar/CalendarGrid';
 import { TodoDatePicker } from './TodoDatePicker';
 
-/** 날짜별 미완료 할 일만 대상으로 가져오기·이동·삭제와 실행 취소를 제공한다 (TODO-10~12). */
+/**
+ * 날짜별 미완료 할 일만 대상으로 가져오기·이동·삭제와 실행 취소를 제공한다 (TODO-10~12).
+ * 가져오기는 고른 지난 날짜 하루의 미완료 할 일을 오늘로 옮긴다(요구사항 TODO-10 v2.1).
+ * 비활성 이유는 메뉴에 적지 않고 접근성 설명으로만 둔다.
+ */
 export function DayMenu({
   client,
   profile,
@@ -58,11 +61,10 @@ export function DayMenu({
   const cache = useQueryClient();
   const online = useConnectivity();
   const writes = useIsMutating({ mutationKey: ['write'] });
-  const overdue = useOverdueTodos(client, profile.id, today, selectedDate === today);
   const move = useBulkMoveTodos(client, profile.weekStart, { onError: notifyError });
   const remove = useBulkDeleteTodos(client, profile.weekStart, { onError: notifyError });
   const [open, setOpen] = useState(false);
-  const [picker, setPicker] = useState(false);
+  const [picker, setPicker] = useState<'move' | 'import' | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [month, setMonth] = useState(monthKeyOf(selectedDate));
@@ -73,7 +75,6 @@ export function DayMenu({
     (todo) =>
       visibleIds.has(todo.id) && todo.date === selectedDate && !todo.isDone && !todo.deletedAt,
   );
-  const imports = planOverdueMove({ overdue: overdue.data ?? [], todayItems: items, goals, today });
   const reason = !online
     ? t('sync.offline')
     : writes || preparing
@@ -81,17 +82,7 @@ export function DayMenu({
       : !ready
         ? t('day.menu.loading')
         : '';
-  const importReason =
-    reason ||
-    (selectedDate !== today
-      ? t('day.menu.todayOnly')
-      : overdue.isError
-        ? t('day.menu.overdueFailed')
-        : overdue.isPending
-          ? t('day.menu.overdueLoading')
-          : !imports.length
-            ? t('day.menu.noOverdue')
-            : '');
+  const importReason = reason || (selectedDate !== today ? t('day.menu.todayOnly') : '');
   const targetReason = reason || (!targets.length ? t('day.menu.noIncomplete') : '');
   useEffect(() => {
     if (!open) return;
@@ -138,9 +129,46 @@ export function DayMenu({
     });
     void request.catch(() => toast.dismiss(toastId));
   }
-  async function moveTo(date: string) {
+  function moveTo(date: string) {
     if (date === selectedDate || targetReason) return;
-    const originals = targets;
+    void relocate(targets, date, (count) =>
+      t('day.menu.moved', { count, date: formatCalendarDate(date) }),
+    );
+  }
+  /** 고른 지난 날짜의 미완료 할 일을 읽어 오늘 각 목표 맨 아래로 가져온다. 보관한 목표는 뺀다. */
+  async function importFrom(source: string) {
+    if (importReason || source >= today) return;
+    let originals: TodoRecord[];
+    setPreparing(true);
+    try {
+      assertOnline();
+      const rows = await cache.fetchQuery(
+        monthTodosOptions(client, profile.id, monthKeyOf(source), profile.weekStart),
+      );
+      const open = new Set(goals.filter((goal) => !goal.archivedAt).map((goal) => goal.id));
+      originals = rows.filter(
+        (row) => row.date === source && !row.isDone && !row.deletedAt && open.has(row.goalId),
+      );
+    } catch (error) {
+      notifyError(error, () => {
+        void importFrom(source);
+      });
+      return;
+    } finally {
+      setPreparing(false);
+    }
+    if (!originals.length) {
+      toast(t('day.menu.importEmpty'));
+      return;
+    }
+    await relocate(originals, today, (count) => t('day.menu.imported', { count }));
+  }
+  /** 묶음을 한 날짜의 각 목표 맨 아래로 옮기고 실행 취소를 붙인다 (TODO-10·11). */
+  async function relocate(
+    originals: TodoRecord[],
+    date: string,
+    message: (count: number) => string,
+  ) {
     setPreparing(true);
     try {
       assertOnline();
@@ -160,7 +188,9 @@ export function DayMenu({
       assertOnline();
       if (cache.isMutating({ mutationKey: ['write'] })) throw new Error('write_in_progress');
       // 대상 날짜 조회 중 완료·삭제·이동된 항목을 오래된 스냅샷으로 옮기지 않는다.
-      const latest = cache.getQueryData<TodoRecord[]>(queryKeys.todos(monthKeyOf(selectedDate)));
+      const latest = cache.getQueryData<TodoRecord[]>(
+        queryKeys.todos(monthKeyOf(originals[0]!.date)),
+      );
       if (
         !originals.every((todo) =>
           latest?.some(
@@ -191,15 +221,10 @@ export function DayMenu({
           tails.set(todo.goalId, sort_key);
           return { id: todo.id, sort_key };
         });
-      moveWithUndo(
-        originals,
-        moves,
-        date,
-        t('day.menu.moved', { count: originals.length, date: formatCalendarDate(date) }),
-      );
+      moveWithUndo(originals, moves, date, message(originals.length));
     } catch (error) {
       notifyError(error, () => {
-        void moveTo(date);
+        void relocate(originals, date, message);
       });
     } finally {
       setPreparing(false);
@@ -228,7 +253,7 @@ export function DayMenu({
   }
   return (
     <>
-      <Popover.Root open={picker} onOpenChange={setPicker}>
+      <Popover.Root open={!!picker} onOpenChange={(next) => !next && setPicker(null)}>
         <DropdownMenu.Root open={open} onOpenChange={setOpen}>
           <Popover.Anchor asChild>
             <DropdownMenu.Trigger asChild>
@@ -257,64 +282,67 @@ export function DayMenu({
               <DropdownMenu.Item
                 className="todo-menu-item"
                 disabled={!!importReason}
+                aria-description={importReason || undefined}
                 onSelect={() => {
-                  const originals = (overdue.data ?? []).filter((todo) =>
-                    imports.some((m) => m.id === todo.id),
-                  );
-                  moveWithUndo(
-                    originals,
-                    imports,
-                    today,
-                    t('day.menu.imported', { count: imports.length }),
-                  );
+                  setMonth(monthKeyOf(addDays(today, -1)));
+                  setPicker('import');
                 }}
               >
-                {t('day.menu.import', { count: imports.length })}
-                {importReason && <span>{importReason}</span>}
+                {t('day.menu.import')}
               </DropdownMenu.Item>
-              {overdue.isError && selectedDate === today && (
-                <DropdownMenu.Item
-                  className="todo-menu-item"
-                  onSelect={() => void overdue.refetch()}
-                >
-                  {t('common.tryAgain')}
-                </DropdownMenu.Item>
-              )}
               <DropdownMenu.Item
                 className="todo-menu-item"
                 disabled={!!targetReason}
+                aria-description={targetReason || undefined}
                 onSelect={() => {
                   setMonth(monthKeyOf(selectedDate));
-                  setPicker(true);
+                  setPicker('move');
                 }}
               >
                 {t('day.menu.move')}
-                {targetReason && <span>{targetReason}</span>}
               </DropdownMenu.Item>
               <DropdownMenu.Separator className="todo-menu-separator" />
               <DropdownMenu.Item
                 className="todo-menu-item danger-text"
                 disabled={!!targetReason}
+                aria-description={targetReason || undefined}
                 onSelect={() => setConfirm(true)}
               >
                 {t('day.menu.delete')}
-                {targetReason && <span>{targetReason}</span>}
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
-        <TodoDatePicker
-          month={month}
-          selectedDate={selectedDate}
-          today={today}
-          weekStart={profile.weekStart}
-          onMonthChange={setMonth}
-          onSelect={(date) => {
-            setPicker(false);
-            void moveTo(date);
-          }}
-          onReturnFocus={() => more.current?.focus()}
-        />
+        {picker === 'import' ? (
+          <TodoDatePicker
+            month={month}
+            selectedDate={addDays(today, -1)}
+            today={today}
+            weekStart={profile.weekStart}
+            help={t('day.menu.importPick')}
+            label={t('day.menu.importPick')}
+            isDisabled={(date) => date >= today}
+            onMonthChange={setMonth}
+            onSelect={(date) => {
+              setPicker(null);
+              void importFrom(date);
+            }}
+            onReturnFocus={() => more.current?.focus()}
+          />
+        ) : (
+          <TodoDatePicker
+            month={month}
+            selectedDate={selectedDate}
+            today={today}
+            weekStart={profile.weekStart}
+            onMonthChange={setMonth}
+            onSelect={(date) => {
+              setPicker(null);
+              moveTo(date);
+            }}
+            onReturnFocus={() => more.current?.focus()}
+          />
+        )}
       </Popover.Root>
       {confirm && (
         <Sheet

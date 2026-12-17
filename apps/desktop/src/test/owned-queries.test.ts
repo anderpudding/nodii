@@ -4,7 +4,6 @@ import {
   countGoalContents,
   listGoals,
   listLogsInRange,
-  listOverdue,
   listRoutines,
   listTodosInRange,
 } from '@nodii/api';
@@ -20,7 +19,6 @@ const to = '2026-11-07';
 it.each([
   ['goals', (client) => listGoals(client, userId)],
   ['todos', (client) => listTodosInRange(client, userId, from, to)],
-  ['todos', (client) => listOverdue(client, userId, to)],
   ['routines', (client) => listRoutines(client, userId)],
   ['routine_logs', (client) => listLogsInRange(client, userId, from, to)],
 ] satisfies [string, (client: ReturnType<typeof createTestClient>) => Promise<unknown>][])(

@@ -3,7 +3,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { NodiiClient } from '../client';
 import { queryKeys } from '../query-keys';
 import { listGoals } from '../repositories/goals';
-import { listOverdue, listTodosInRange } from '../repositories/todos';
+import { listTodosInRange } from '../repositories/todos';
 import { monthRoutineLogsOptions } from './routines';
 
 /** 활성·보관 목표를 하나의 서버 캐시로 공유한다. */
@@ -39,21 +39,6 @@ export function useMonthTodos(
   weekStart: 0 | 1,
 ) {
   return useQuery(monthTodosOptions(client, userId, monthKey, weekStart));
-}
-/** 오늘 화면에서만 최근 미완료 목록을 요청한다 (TODO-10). */
-export function useOverdueTodos(
-  client: NodiiClient,
-  userId: string,
-  today: string,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: queryKeys.overdue(today),
-    queryFn: ({ signal }) => listOverdue(client, userId, today, signal),
-    enabled,
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-  });
 }
 /** DST와 무관하게 월의 첫날을 기준으로 인접 월 키를 찾는다. */
 export function adjacentMonthKey(monthKey: string, direction: -1 | 1) {

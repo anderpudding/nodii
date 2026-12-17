@@ -39,7 +39,6 @@ import {
   deleteLog,
   type RoutineRecord,
   listTodosInRange,
-  listOverdue,
   moveTodos,
   softDeleteTodos,
   restoreTodos,
@@ -64,7 +63,6 @@ jest.mock('../../../../packages/api/src/profile', () => ({ fetchProfile: jest.fn
 jest.mock('../../../../packages/api/src/repositories/goals', () => ({ listGoals: jest.fn() }));
 jest.mock('../../../../packages/api/src/repositories/todos', () => ({
   listTodosInRange: jest.fn(),
-  listOverdue: jest.fn(),
   moveTodos: jest.fn(),
   softDeleteTodos: jest.fn(),
   restoreTodos: jest.fn(),
@@ -154,7 +152,6 @@ beforeEach(async () => {
     upsertLog,
     deleteLog,
     listTodosInRange,
-    listOverdue,
     moveTodos,
     softDeleteTodos,
     restoreTodos,
@@ -187,7 +184,6 @@ beforeEach(async () => {
     updatedAt: 'server',
   }));
   jest.mocked(deleteLog).mockResolvedValue(undefined);
-  jest.mocked(listOverdue).mockResolvedValue([]);
   jest.mocked(listTodosInRange).mockResolvedValue([row('one', '장보기'), row('two', 'OS 과제')]);
   jest.mocked(createTodo).mockImplementation(async (_client, todo) => record(todo));
   jest.mocked(softDeleteTodo).mockImplementation(async (_client, id) => ({
@@ -770,11 +766,6 @@ function installServer(rows: TodoRecord[]) {
     .mockImplementation(async (_client, _userId, from, to) =>
       active().filter((row) => row.date >= from && row.date <= to),
     );
-  jest
-    .mocked(listOverdue)
-    .mockImplementation(async () =>
-      active().filter((row) => !row.isDone && row.date >= '2026-10-03' && row.date < '2026-10-10'),
-    );
   jest.mocked(moveTodos).mockImplementation(async (_client, moves, date) => {
     for (const move of moves)
       server.set(move.id, { ...server.get(move.id)!, date, sortKey: move.sort_key });
@@ -806,9 +797,9 @@ async function openDayMenu() {
 }
 /** 메뉴의 가져오기에서 날짜 선택 화면을 열고 10월의 그날을 고른다. */
 async function importFromDay(sheet: ReturnType<typeof screen.getByTestId>, day: number) {
-  fireEvent.press(within(sheet).getByRole('button', { name: t('mobile.dayMenu.import') }));
+  fireEvent.press(within(sheet).getByRole('button', { name: t('day.menu.import') }));
   const picker = await screen.findByTestId('date-pick-sheet');
-  expect(within(picker).getByText(t('mobile.dayMenu.importPick'))).toBeTruthy();
+  expect(within(picker).getByText(t('day.menu.importPick'))).toBeTruthy();
   expect(within(picker).queryByRole('button', { name: t('date.tomorrow') })).toBeNull();
   // 지난 날만 고를 수 있다: 오늘(10일)과 앞날은 막힌다.
   const grid = within(within(picker).getByTestId('month-grid'));
@@ -837,11 +828,11 @@ it('메뉴는 제목 없이 목표·루틴 관리와 하루 동작을 순서대�
   expect(labels.slice(0, 5)).toEqual([
     t('goal.manage'),
     t('routine.manage'),
-    t('mobile.dayMenu.import'),
+    t('day.menu.import'),
     t('day.menu.move'),
     t('day.menu.delete'),
   ]);
-  const imports = within(sheet).getByRole('button', { name: t('mobile.dayMenu.import') });
+  const imports = within(sheet).getByRole('button', { name: t('day.menu.import') });
   expect(imports.props.accessibilityState.disabled).toBe(true);
   expect(imports.props.accessibilityHint).toBe(t('day.menu.todayOnly'));
   expect(within(sheet).queryByText(t('day.menu.todayOnly'))).toBeNull();
@@ -897,7 +888,7 @@ it('가져올 날에 미완료가 없으면 쓰지 않고 안내한다', async (
   await mount();
   const sheet = await openDayMenu();
   await importFromDay(sheet, 9);
-  await screen.findByText(t('mobile.dayMenu.importEmpty'));
+  await screen.findByText(t('day.menu.importEmpty'));
   expect(moveTodos).not.toHaveBeenCalled();
 });
 it('묶음 옮기기는 두 달 캐시를 낙관적으로 패치하고 원래 날짜만 잠그며 실행 취소한다', async () => {

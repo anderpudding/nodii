@@ -228,8 +228,14 @@ export function FriendDay({
     return { summary, stampColors: completedStampColors(input, summary) };
   }, [month, profile.timezone, profile.weekStart, query.data, query.isError]);
   const day = separate ? selected : query;
+  // 다른 사람에게는 그날 할 일·루틴이 있는 목표만 보여 준다(SOC-32, 요구사항 F15).
   const groups = useMemo(
-    () => (day.data ? buildDay({ ...day.data, date, timeZone: profile.timezone }) : []),
+    () =>
+      day.data
+        ? buildDay({ ...day.data, date, timeZone: profile.timezone }).filter(
+            (group) => group.items.length > 0,
+          )
+        : [],
     [day.data, date, profile.timezone],
   );
   const calendar = (week = false) => (
@@ -284,6 +290,8 @@ export function FriendDay({
                 <DaySkeleton />
               ) : !day.data.goals.length ? (
                 <p className="day-empty">{t('social.today.noGoals')}</p>
+              ) : !groups.length ? (
+                <p className="day-empty">{t('day.empty')}</p>
               ) : (
                 <FriendList
                   groups={groups}

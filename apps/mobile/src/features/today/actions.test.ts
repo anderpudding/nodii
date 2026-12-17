@@ -68,17 +68,16 @@ it.each([
   expect(() => splitSwipeActions(actions)).toThrow('requires exactly one leading action');
 });
 
-it('해당 행만 단건·묶음·가져오기 요청 진행 상태를 공유한다', () => {
+it('해당 행만 단건·묶음 요청 진행 상태를 공유한다', () => {
   for (const variables of [
     { id: 'a' },
     { todo: { id: 'a' } },
     { todos: [{ id: 'a' }, { id: 'b' }] },
-    { overdue: [{ id: 'a' }] },
   ]) {
     expect(mutationTouchesTodo(variables, 'a')).toBe(true);
     expect(mutationTouchesTodo(variables, 'other')).toBe(false);
   }
-  for (const variables of [undefined, null, 1, {}, { todos: false }, { overdue: [null] }])
+  for (const variables of [undefined, null, 1, {}, { todos: false }, { todos: [null] }])
     expect(mutationTouchesTodo(variables, 'a')).toBe(false);
 });
 

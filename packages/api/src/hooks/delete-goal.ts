@@ -19,7 +19,7 @@ export function useDeleteGoal(client: NodiiClient, options: MutationOptions) {
     },
     onMutate: async (goal: GoalRecord) => {
       assertOnline();
-      const keys = ['goals', 'todos', 'routines', 'overdue'];
+      const keys = ['goals', 'todos', 'routines'];
       await Promise.all(keys.map((key) => cache.cancelQueries({ queryKey: [key] })));
       return keys.flatMap((prefix) =>
         cache.getQueriesData<Row[]>({ queryKey: [prefix] }).flatMap(([key, rows]) => {
@@ -51,7 +51,7 @@ export function useDeleteGoal(client: NodiiClient, options: MutationOptions) {
       options.onError(error, () => mutation.mutate(goal));
     },
     onSettled: () => {
-      for (const key of ['goals', 'todos', 'routines', 'overdue', 'goalContents'])
+      for (const key of ['goals', 'todos', 'routines', 'goalContents'])
         void cache.invalidateQueries({ queryKey: [key] });
     },
   });

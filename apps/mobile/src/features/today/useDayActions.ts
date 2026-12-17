@@ -34,13 +34,7 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
           const value: unknown = mutation.state.variables;
           if (!value || typeof value !== 'object') return false;
           if ('date' in value && value.date === date) return true;
-          if ('today' in value && value.today === date) return true;
-          const rows =
-            'todos' in value
-              ? value.todos
-              : 'overdue' in value
-                ? value.overdue
-                : ['todo' in value ? value.todo : value];
+          const rows = 'todos' in value ? value.todos : ['todo' in value ? value.todo : value];
           return (
             Array.isArray(rows) &&
             rows.some(
@@ -140,7 +134,7 @@ export function useDayActions(client: NodiiClient, userId: string, weekStart: 0 
       (row) => row.date === source && !row.isDone && !row.deletedAt && open.has(row.goalId),
     );
     if (!originals.length) {
-      toast(() => t('mobile.dayMenu.importEmpty'));
+      toast(() => t('day.menu.importEmpty'));
       return;
     }
     await moveTo(originals, destination, (count) => t('day.menu.imported', { count }));

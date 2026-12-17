@@ -917,6 +917,16 @@ button.goal-chip:disabled {
 .calendar-cell:hover {
   background: var(--color-box);
 }
+/* 고를 수 없는 날(지난 미완료 가져오기의 오늘·앞날)은 날짜만 흐리게 두고 누를 수 없다. */
+.calendar-cell[data-disabled] {
+  cursor: default;
+}
+.calendar-cell[data-disabled]:hover {
+  background: transparent;
+}
+.calendar-cell[data-disabled] .calendar-number {
+  color: var(--color-muted);
+}
 .calendar-outside {
   opacity: 0.4;
 }

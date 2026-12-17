@@ -1,6 +1,3 @@
-/** 지난 미완료 할 일 가져오기 기간 (Q8, TODO-10) */
-export const OVERDUE_LOOKBACK_DAYS = 7;
-
 /** 할 일·루틴 제목 길이 (TODO-01) */
 export const TITLE_MAX_LENGTH = 200;
 

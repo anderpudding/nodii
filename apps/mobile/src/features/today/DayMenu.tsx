@@ -85,7 +85,7 @@ export function DayMenu({
     {
       id: 'import',
       glyph: 'import',
-      label: t('mobile.dayMenu.import'),
+      label: t('day.menu.import'),
       reason: offline ?? reasons.import,
       write: true,
       run: () => {
@@ -220,7 +220,7 @@ export function DayMenu({
         <DatePickSheet
           client={client}
           userId={userId}
-          title={t('mobile.dayMenu.importPick')}
+          title={t('day.menu.importPick')}
           date={addDays(today, -1)}
           allowSameDate
           before={today}
