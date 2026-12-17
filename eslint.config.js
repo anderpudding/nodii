@@ -21,6 +21,8 @@ export default defineConfig([
     'packages/api/src/database.types.ts',
     // /brag 스킬이 만드는 로컬 영상 출력물(.gitignore와 같음).
     'brag-output*/',
+    // 스토어 스크린샷 생성기·출력물은 로컬 전용이다(.gitignore와 같음).
+    'store-assets/',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
