@@ -1,8 +1,9 @@
 import { useLargeEnglishText } from '../../../lib/use-large-english-text';
+import { PushPage } from '../../components/PushPage';
 import { StatusBar } from 'expo-status-bar';
 import { useOnline } from '../../../lib/connectivity';
-import { useMemo, useState } from 'react';
-import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useGoals,
@@ -52,19 +53,6 @@ export function RoutineList({
   const { colors, isDark } = useTheme();
   const online = useOnline();
   const insets = useSafeAreaInsets();
-  const edge = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          gesture.x0 <= m.height.touch &&
-          gesture.dx > m.space.md &&
-          Math.abs(gesture.dy) < m.space.sm,
-        onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dx > m.height.touch) onClose();
-        },
-      }),
-    [onClose],
-  );
   const routines = useRoutines(client, userId);
   const goals = useGoals(client, userId);
   const [editing, setEditing] = useState<RoutineRecord | null | undefined>(undefined);
@@ -88,131 +76,134 @@ export function RoutineList({
   const loading = routines.isPending || goals.isPending;
   const barHeight = m.height.button + m.space.lg * 2 + Math.max(insets.bottom, m.space.lg);
   return (
-    <Modal visible animationType="none" onRequestClose={onClose}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View
-        accessibilityViewIsModal
-        {...edge.panHandlers}
-        style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top }]}
-      >
-        <ToastInset bottom={barHeight} />
-        <View style={styles.header}>
-          <Button
-            label={backLabel.startsWith('‹') ? backLabel : `‹ ${backLabel}`}
-            accessibilityLabel={backLabel}
-            secondary
-            quiet
-            onPress={onClose}
-          />
-          <Text
-            numberOfLines={getLocale() === 'en' ? 2 : undefined}
-            adjustsFontSizeToFit={getLocale() === 'en'}
-            accessibilityRole="header"
-            style={[styles.title, { color: colors.ink }]}
+    <PushPage onClose={onClose}>
+      {(back) => (
+        <>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <View
+            accessibilityViewIsModal
+            style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top }]}
           >
-            {t('routine.manage')}
-          </Text>
-        </View>
-        <SwipeRows>
-          <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: barHeight + m.space.lg }]}
-          >
-            {(loading || failed) && (
+            <ToastInset bottom={barHeight} />
+            <View style={styles.header}>
+              <Button
+                label={backLabel.startsWith('‹') ? backLabel : `‹ ${backLabel}`}
+                accessibilityLabel={backLabel}
+                secondary
+                quiet
+                onPress={back}
+              />
               <Text
-                accessibilityRole={failed ? 'alert' : undefined}
-                style={[styles.supporting, { color: failed ? colors.danger : colors.muted }]}
+                numberOfLines={getLocale() === 'en' ? 2 : undefined}
+                adjustsFontSizeToFit={getLocale() === 'en'}
+                accessibilityRole="header"
+                style={[styles.title, { color: colors.ink }]}
               >
-                {t(failed ? 'routine.failed' : 'routine.loading')}
+                {t('routine.manage')}
+              </Text>
+            </View>
+            <SwipeRows>
+              <ScrollView
+                contentContainerStyle={[styles.content, { paddingBottom: barHeight + m.space.lg }]}
+              >
+                {(loading || failed) && (
+                  <Text
+                    accessibilityRole={failed ? 'alert' : undefined}
+                    style={[styles.supporting, { color: failed ? colors.danger : colors.muted }]}
+                  >
+                    {t(failed ? 'routine.failed' : 'routine.loading')}
+                  </Text>
+                )}
+                {failed && (
+                  <Button
+                    label={t('common.tryAgain')}
+                    secondary
+                    onPress={() => {
+                      void routines.refetch();
+                      void goals.refetch();
+                    }}
+                  />
+                )}
+                {(
+                  [
+                    { rows: running, key: 'routine.running' },
+                    { rows: ended, key: 'routine.ended' },
+                  ] as const
+                ).map(({ rows, key }) => (
+                  <View key={key} style={styles.group}>
+                    <Text accessibilityRole="header" style={[styles.label, { color: colors.ink2 }]}>
+                      {t(key, { count: rows.length })}
+                    </Text>
+                    <View style={[styles.card, { backgroundColor: colors.chip }]}>
+                      {rows.map((routine) => (
+                        <ManagementRow
+                          key={routine.id}
+                          routine={routine}
+                          todayForLabel={today}
+                          goal={allGoals.find((goal) => goal.id === routine.goalId)!}
+                          onEdit={() => setEditing(routine)}
+                          onStop={() => setStopping(routine)}
+                        />
+                      ))}
+                    </View>
+                    <Text style={[styles.supporting, { color: colors.muted }]}>
+                      {t(key === 'routine.running' ? 'routine.swipeHelp' : 'routine.recordsRemain')}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </SwipeRows>
+            {!online && (
+              <Text style={[styles.supporting, { color: colors.muted }]}>
+                {t('sync.writeDisabled')}
               </Text>
             )}
-            {failed && (
+            <View
+              style={[
+                styles.bar,
+                {
+                  paddingBottom: Math.max(insets.bottom, m.space.lg),
+                  backgroundColor: colors.bg,
+                  borderTopColor: colors.line,
+                },
+              ]}
+            >
               <Button
-                label={t('common.tryAgain')}
-                secondary
-                onPress={() => {
-                  void routines.refetch();
-                  void goals.refetch();
-                }}
+                label={t('routine.create')}
+                disabled={
+                  !online || loading || failed || !allGoals.some((goal) => goal.archivedAt === null)
+                }
+                onPress={() => setEditing(null)}
+              />
+            </View>
+            {editing !== undefined && (
+              <RoutineEditor
+                client={client}
+                userId={userId}
+                routine={editing}
+                routines={routines.data ?? []}
+                goals={allGoals}
+                date={date}
+                today={today}
+                weekStart={weekStart}
+                timeZone={timeZone}
+                onClose={() => setEditing(undefined)}
               />
             )}
-            {(
-              [
-                { rows: running, key: 'routine.running' },
-                { rows: ended, key: 'routine.ended' },
-              ] as const
-            ).map(({ rows, key }) => (
-              <View key={key} style={styles.group}>
-                <Text accessibilityRole="header" style={[styles.label, { color: colors.ink2 }]}>
-                  {t(key, { count: rows.length })}
-                </Text>
-                <View style={[styles.card, { backgroundColor: colors.chip }]}>
-                  {rows.map((routine) => (
-                    <ManagementRow
-                      key={routine.id}
-                      routine={routine}
-                      todayForLabel={today}
-                      goal={allGoals.find((goal) => goal.id === routine.goalId)!}
-                      onEdit={() => setEditing(routine)}
-                      onStop={() => setStopping(routine)}
-                    />
-                  ))}
-                </View>
-                <Text style={[styles.supporting, { color: colors.muted }]}>
-                  {t(key === 'routine.running' ? 'routine.swipeHelp' : 'routine.recordsRemain')}
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
-        </SwipeRows>
-        {!online && (
-          <Text style={[styles.supporting, { color: colors.muted }]}>
-            {t('sync.writeDisabled')}
-          </Text>
-        )}
-        <View
-          style={[
-            styles.bar,
-            {
-              paddingBottom: Math.max(insets.bottom, m.space.lg),
-              backgroundColor: colors.bg,
-              borderTopColor: colors.line,
-            },
-          ]}
-        >
-          <Button
-            label={t('routine.create')}
-            disabled={
-              !online || loading || failed || !allGoals.some((goal) => goal.archivedAt === null)
-            }
-            onPress={() => setEditing(null)}
-          />
-        </View>
-        {editing !== undefined && (
-          <RoutineEditor
-            client={client}
-            userId={userId}
-            routine={editing}
-            routines={routines.data ?? []}
-            goals={allGoals}
-            date={date}
-            today={today}
-            weekStart={weekStart}
-            timeZone={timeZone}
-            onClose={() => setEditing(undefined)}
-          />
-        )}
-        {stopping && (
-          <RoutineStop
-            client={client}
-            userId={userId}
-            routine={stopping}
-            today={today}
-            onClose={() => setStopping(null)}
-          />
-        )}
-      </View>
-      <ToastPortal bottom={barHeight} />
-    </Modal>
+            {stopping && (
+              <RoutineStop
+                client={client}
+                userId={userId}
+                routine={stopping}
+                today={today}
+                onClose={() => setStopping(null)}
+              />
+            )}
+          </View>
+          <ToastPortal bottom={barHeight} />
+        </>
+      )}
+    </PushPage>
   );
 }
 function ManagementRow({

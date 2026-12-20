@@ -383,7 +383,8 @@ it('blocks a profile from search and opens the blocked list in settings', async 
   act(() => lastAlert(alert)?.[2]?.[1]?.onPress?.());
   expect(await screen.findByText('찾는 사람이 없어요')).toBeVisible();
   fireEvent.press(screen.getByRole('button', { name: '취소' }));
-  fireEvent.press(screen.getByRole('button', { name: '설정' }));
+  // 뒤로 가기는 화면을 오른쪽으로 내보낸 뒤 닫는다.
+  fireEvent.press(await screen.findByRole('button', { name: '설정' }));
   fireEvent.press(await screen.findByRole('button', { name: '차단한 사람' }));
   fireEvent.press(await screen.findByRole('button', { name: '차단 해제' }));
   expect(lastAlert(alert)?.[0]).toBe('Friend님의 차단을 풀까요?');
@@ -515,8 +516,9 @@ it('selects friends with the current date and saves Today switches and VoiceOver
   fireEvent.press(toggle);
   expect(await screen.findByText('숨긴 사람 · 1')).toBeVisible();
   fireEvent.press(screen.getByRole('button', { name: '‹ 오늘' }));
+  // 뒤로 가기는 화면을 오른쪽으로 내보낸 뒤 닫는다.
+  expect(await screen.findByRole('button', { name: '내 하루, 보는 중' })).toBeVisible();
   expect(screen.queryByRole('button', { name: /Friend의 하루/ })).toBeNull();
-  expect(screen.getByRole('button', { name: '내 하루, 보는 중' })).toBeVisible();
 });
 
 it('keeps the person page date separate and collapses its header on scroll', async () => {

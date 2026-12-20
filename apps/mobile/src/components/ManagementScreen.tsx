@@ -1,17 +1,18 @@
 import { getLocale } from '@nodii/i18n';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, type ReactNode } from 'react';
-import { Modal, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { metrics as m, useTheme } from '../../lib/theme';
 import { Button } from './Button';
 import { SwipeRows } from './gestures/SwipeableRow';
 import { ToastPortal } from './Toast';
+import { PushPage } from './PushPage';
 
-/** MOB-04: 관리 화면은 가장자리 뒤로 가기와 safe area를 같은 규칙으로 유지한다. */
+/** MOB-04: 관리 화면은 가장자리 뒤로 가기와 safe area를 같은 규칙으로 유지한다(PushPage). */
 export function ManagementScreen({
   title,
-  back,
+  back: backLabel,
   onClose,
   children,
   footer,
@@ -32,31 +33,17 @@ export function ManagementScreen({
 }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const edge = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          gesture.x0 <= m.height.touch &&
-          gesture.dx > m.space.md &&
-          Math.abs(gesture.dy) < m.space.sm,
-        onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dx > m.height.touch) onClose();
-        },
-      }),
-    [onClose],
-  );
   const scroll = (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="always">
       {children}
     </ScrollView>
   );
-  const page = (
+  const page = (back: () => void) => (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View
         testID={testID}
         accessibilityViewIsModal
-        {...edge.panHandlers}
         style={[
           styles.screen,
           {
@@ -67,7 +54,7 @@ export function ManagementScreen({
         ]}
       >
         <View style={styles.header}>
-          <Button secondary quiet label={back} onPress={onClose} />
+          <Button secondary quiet label={backLabel} onPress={back} />
           <Text
             numberOfLines={getLocale() === 'en' ? 1 : undefined}
             adjustsFontSizeToFit={getLocale() === 'en'}
@@ -93,11 +80,9 @@ export function ManagementScreen({
       </View>
     </>
   );
-  return inline ? (
-    page
-  ) : (
-    <Modal visible animationType="none" onRequestClose={onClose}>
-      {hostOnly ? (
+  if (hostOnly)
+    return (
+      <Modal visible animationType="none" onRequestClose={onClose}>
         <View
           style={{
             flex: 1,
@@ -108,10 +93,12 @@ export function ManagementScreen({
         >
           {children}
         </View>
-      ) : (
-        page
-      )}
-    </Modal>
+      </Modal>
+    );
+  return (
+    <PushPage onClose={onClose} inline={inline}>
+      {page}
+    </PushPage>
   );
 }
 const styles = StyleSheet.create({
