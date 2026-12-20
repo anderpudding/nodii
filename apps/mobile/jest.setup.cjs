@@ -11,8 +11,15 @@ jest.mock('react-native-worklets', () => ({
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => {}),
-  ImpactFeedbackStyle: { Light: 'light' },
+  selectionAsync: jest.fn(async () => {}),
+  notificationAsync: jest.fn(async () => {}),
+  ImpactFeedbackStyle: { Light: 'light', Soft: 'soft', Rigid: 'rigid' },
+  NotificationFeedbackType: { Error: 'error', Warning: 'warning', Success: 'success' },
 }));
+jest.mock('expo-glass-effect', () => {
+  const { View } = require('react-native');
+  return { GlassView: View, isLiquidGlassAvailable: () => false };
+});
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

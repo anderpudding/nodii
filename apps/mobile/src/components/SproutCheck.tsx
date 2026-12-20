@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SPROUT_BODY, SPROUT_LEAVES, SPROUT_CHECK, SPROUT_DASH, checkColor } from '@nodii/core';
 import { metrics as m, useHighContrast, useReducedMotion, useTheme } from '../../lib/theme';
+import { springPhysics, springs } from '../../lib/motion';
 
 /** 두 행 렌더러가 같은 싹이와 모션·접근성 외곽선을 공유한다 (TODO-02, ROUT-05). */
 export function SproutCheck({
@@ -27,10 +28,10 @@ export function SproutCheck({
       return;
     }
     pop.setValue(0);
-    const animation = Animated.timing(pop, {
+    // 완료는 작은 기쁨의 순간이라 살짝 튀는 스프링으로 잎이 돋는다.
+    const animation = Animated.spring(pop, {
       toValue: 1,
-      duration: m.motion.check,
-      easing: Easing.bezier(0.2, 0.9, 0.3, 1.35),
+      ...springPhysics(springs.pop),
       useNativeDriver: true,
     });
     animation.start();
