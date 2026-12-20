@@ -205,7 +205,6 @@ export function GoalEditor({
   );
   const body = (
     <>
-      {' '}
       <Text style={[s.label, { color: colors.ink2 }]}>{t('goal.name')}</Text>
       <TextInput
         autoFocus
