@@ -1,10 +1,16 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 const focusable =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), [href], [tabindex="0"]';
 
-/** macOS 12 초기 WebView에서도 모달 포커스·복원·Esc를 지원한다. */
+/** 닫는 움직임 길이. index.css의 sheet-out과 같다. */
+const closeDuration = 160;
+
+/**
+ * macOS 12 초기 WebView에서도 모달 포커스·복원·Esc를 지원한다.
+ * Esc·바깥 클릭으로 닫을 때는 들어온 길로 줄어드는 움직임을 보여 준 뒤 닫는다(index.css sheet-out).
+ */
 export function Sheet({
   children,
   labelledBy,
@@ -21,10 +27,20 @@ export function Sheet({
   describedBy?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
+  const [closing, setClosing] = useState(false);
+  const requestClose = () => {
+    if (closing) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    setTimeout(onClose, closeDuration);
+  };
+  const close = useRef(requestClose);
   useEffect(() => {
-    close.current = onClose;
-  }, [onClose]);
+    close.current = requestClose;
+  });
   useEffect(() => {
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
@@ -77,8 +93,9 @@ export function Sheet({
   return createPortal(
     <div
       className="sheet-backdrop"
+      data-closing={closing || undefined}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <div

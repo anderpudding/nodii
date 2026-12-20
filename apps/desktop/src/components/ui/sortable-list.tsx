@@ -63,7 +63,8 @@ function SortableItem({
     disabled: { draggable: disabled || item.draggable === false, droppable: disabled },
     attributes:
       activator === 'row' ? { role: 'group', roleDescription: t('common.sort.row') } : undefined,
-    transition: { duration: 150, easing: 'ease-out' },
+    // 다른 행이 비켜날 때도 Apple 스프링 곡선으로 움직인다(index.css --ease-spring).
+    transition: { duration: 300, easing: 'var(--ease-spring)' },
   });
   return (
     <div
