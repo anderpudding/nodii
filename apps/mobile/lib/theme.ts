@@ -74,6 +74,7 @@ export const metrics = {
   todayRing: 1.5, // components.md 캘린더의 선택되지 않은 오늘 날짜.
   border: 1,
   pressedOpacity: 0.55,
+  pressedScale: 0.97, // Apple: 누르는 순간 살짝 줄어드는 피드백
   toastInset: 10, // MobileUndo
   longPressScale: 1.02, // mobile-screens.md MobileGestures 보완값
   type: { title: 30, heading: 20, month: 21, body: 16, button: 14, supporting: 13, label: 12 },
@@ -134,4 +135,30 @@ export function useHighContrast() {
     };
   }, []);
   return enabled;
+}
+
+/** HIG Liquid Glass: 투명도 줄이기가 켜지면 유리 대신 불투명한 표면을 쓴다. 확인 전에는 불투명. */
+export function useReducedTransparency() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    if (typeof AccessibilityInfo.isReduceTransparencyEnabled !== 'function') return;
+    let live = true;
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(
+      (value) => {
+        if (live) setReduced(value);
+      },
+      () => {
+        /* 확인할 수 없으면 불투명한 표면을 유지한다. */
+      },
+    );
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceTransparencyChanged',
+      setReduced,
+    );
+    return () => {
+      live = false;
+      subscription?.remove();
+    };
+  }, []);
+  return reduced;
 }

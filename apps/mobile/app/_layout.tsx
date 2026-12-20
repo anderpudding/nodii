@@ -19,6 +19,7 @@ import { restoreLanguage, bindLanguage } from '../lib/language-preference';
 import { restoreTheme } from '../lib/theme-preference';
 import { bindConnectivity } from '../lib/connectivity';
 import { ToastProvider } from '../src/components/Toast';
+import { SheetBackdropProvider } from '../src/components/sheet-backdrop';
 import { ErrorBoundary } from '../src/shell/ErrorBoundary';
 import { STARTUP_TIMEOUT_MS, withStartupTimeout } from '../lib/startup-timeout';
 
@@ -68,7 +69,8 @@ function RootContent() {
   if (!fontsLoaded || !themeLoaded) return null; // 네이티브 스플래시가 계속 표시된다.
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    // 큰 시트가 뒤 화면을 밀어 넣을 때 드러나는 바탕은 iOS처럼 검정이다.
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000' }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
@@ -82,7 +84,9 @@ function RootContent() {
                 {t('settings.language.loadFailed')}
               </Text>
             )}
-            <Stack screenOptions={{ headerShown: false }} />
+            <SheetBackdropProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </SheetBackdropProvider>
           </ToastProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

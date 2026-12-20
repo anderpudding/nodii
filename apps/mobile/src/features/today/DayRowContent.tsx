@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View, type AccessibilityActionInfo } from 
 import { type Goal } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
+import { haptics } from '../../../lib/haptics';
 
 /** ROUT-05: 할 일과 루틴의 체크·제목은 같은 렌더러로 그려 모양이 갈라지지 않게 한다. */
 export function DayRowContent({
@@ -47,7 +48,12 @@ export function DayRowContent({
         }}
         accessibilityHint={legacyOffline ? t('sync.writeDisabled') : undefined}
         disabled={locked || legacyOffline}
-        onPress={onToggle}
+        onPress={() => {
+          // 진동은 체크 모양이 바뀌는 순간과 같은 프레임에 울린다(완료는 부드럽게, 취소는 가볍게).
+          if (isDone) haptics.selection();
+          else haptics.soft();
+          onToggle();
+        }}
         style={({ pressed }) => [
           styles.touch,
           {

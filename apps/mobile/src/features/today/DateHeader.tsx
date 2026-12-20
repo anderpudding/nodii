@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '@nodii/i18n';
-import { metrics as m, useTheme } from '../../../lib/theme';
+import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
+import { haptics } from '../../../lib/haptics';
+import { springPhysics, springs } from '../../../lib/motion';
 
 interface CalendarViewProps {
   expanded: boolean;
@@ -11,8 +13,39 @@ interface CalendarViewProps {
 /** MOB-02: 주간·월간 선택은 읽기 전용 화면에서도 같은 터치 영역을 쓴다. */
 export function CalendarViewSwitch({ expanded, onExpanded }: CalendarViewProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  // HIG Segmented controls + Apple 모션: 선택 표시가 고른 칸으로 미끄러져 무엇이 바뀌었는지 보여 준다.
+  const [thumb] = useState(() => new Animated.Value(expanded ? 1 : 0));
+  useEffect(() => {
+    if (reduced) {
+      thumb.setValue(expanded ? 1 : 0);
+      return;
+    }
+    Animated.spring(thumb, {
+      toValue: expanded ? 1 : 0,
+      ...springPhysics(springs.default),
+      useNativeDriver: true,
+    }).start();
+  }, [expanded, reduced, thumb]);
   return (
     <View accessibilityRole="radiogroup" style={[s.segment, { backgroundColor: colors.chip }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          s.thumb,
+          {
+            backgroundColor: colors.ink,
+            transform: [
+              {
+                translateX: thumb.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, m.height.touch],
+                }),
+              },
+            ],
+          },
+        ]}
+      />
       {([false, true] as const).map((option) => (
         <Pressable
           key={String(option)}
@@ -20,17 +53,13 @@ export function CalendarViewSwitch({ expanded, onExpanded }: CalendarViewProps) 
           accessibilityRole="radio"
           accessibilityLabel={t(option ? 'mobile.view.month' : 'mobile.view.week')}
           accessibilityState={{ checked: expanded === option }}
-          onPress={() => onExpanded(option)}
+          onPress={() => {
+            if (expanded !== option) haptics.selection();
+            onExpanded(option);
+          }}
           style={({ pressed }) => [s.option, { opacity: pressed ? m.pressedOpacity : 1 }]}
         >
-          <Text
-            style={[
-              s.letter,
-              expanded === option
-                ? { color: colors.bg, backgroundColor: colors.ink }
-                : { color: colors.ink2 },
-            ]}
-          >
+          <Text style={[s.letter, { color: expanded === option ? colors.bg : colors.ink2 }]}>
             {option ? 'M' : 'W'}
           </Text>
         </Pressable>
@@ -82,8 +111,16 @@ const s = StyleSheet.create({
     letterSpacing: -0.6,
   },
   segment: { flexDirection: 'row', borderRadius: m.radius.pill },
+  thumb: {
+    position: 'absolute',
+    top: (m.height.touch - m.height.segmentMark) / 2,
+    left: (m.height.touch - m.height.segmentMark) / 2,
+    width: m.height.segmentMark,
+    height: m.height.segmentMark,
+    borderRadius: m.radius.pill,
+  },
   option: {
-    minWidth: m.height.touch,
+    width: m.height.touch,
     minHeight: m.height.touch,
     alignItems: 'center',
     justifyContent: 'center',

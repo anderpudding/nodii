@@ -10,10 +10,16 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import * as Haptics from 'expo-haptics';
 import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
+import { haptics } from '../../../lib/haptics';
+import { project, rubberband, springPhysics, springs } from '../../../lib/motion';
 import { createRowCoordinator, swipeOutcome, swipeRules } from './swipe';
 import { ActionIcon } from '../ActionIcon';
 
@@ -74,6 +80,8 @@ export function SwipeableRow({
   const width = useSharedValue(0);
   const scale = useSharedValue(1);
   const vertical = useSharedValue(0);
+  /** 놓으면 실행될 쪽: 1 왼쪽 동작, -1 오른쪽 끝 동작, 0 없음. 바뀌는 순간 한 번 진동한다. */
+  const armed = useSharedValue(0);
   const [dragging, setDraggingState] = useState(false);
   const setDragging = useCallback(
     (value: boolean) => {
@@ -86,11 +94,20 @@ export function SwipeableRow({
   const actionWidth = m.height.chip * 2;
   const railWidth = trailing.length * actionWidth;
   const hasLeading = leading !== undefined;
-  const duration = reduced ? 0 : m.motion.state;
+  const spring = springPhysics(springs.default);
+  /** 손가락 속도(px/s)를 이어받아 끊김 없이 자리를 잡는다. 모션 감소에서는 바로 놓는다. */
+  const settleTo = (value: number, velocity = 0) => {
+    'worklet';
+    return reduced
+      ? withTiming(value, { duration: 0 })
+      : withSpring(value, { ...spring, velocity });
+  };
   const close = useCallback(() => {
-    offset.set(withTiming(0, { duration }));
+    offset.set(
+      reduced ? withTiming(0, { duration: 0 }) : withSpring(0, springPhysics(springs.default)),
+    );
     setOpened(false);
-  }, [offset, duration]);
+  }, [offset, reduced]);
   useEffect(() => () => coordinator?.release(id), [coordinator, id]);
   useEffect(() => {
     if (disabled) {
@@ -110,7 +127,10 @@ export function SwipeableRow({
   }
   function feedback() {
     // 진동 불가/시뮬레이터에서도 메뉴는 계속 쓸 수 있다. 데이터 쓰기 오류와 별개다.
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptics.light();
+  }
+  function dropped() {
+    haptics.rigid();
   }
   const pan = Gesture.Pan()
     .withTestId(`swipe-${id}`)
@@ -122,35 +142,45 @@ export function SwipeableRow({
       scheduleOnRN(activate);
     })
     .onUpdate((event) => {
-      if (railWidth === 0 && event.translationX < 0) {
-        offset.set(0);
-        return;
+      const raw = start.get() + event.translationX;
+      // 동작이 없는 방향은 딱 막지 않고 고무줄처럼 저항해 "더 없음"을 알린다.
+      const next =
+        raw > 0 && !hasLeading
+          ? rubberband(raw, actionWidth)
+          : raw < 0 && railWidth === 0
+            ? rubberband(raw, actionWidth)
+            : Math.max(-width.get(), Math.min(hasLeading ? width.get() : 0, raw));
+      offset.set(next);
+      const outcome = swipeOutcome(next, width.get(), railWidth);
+      const nextArmed =
+        outcome === 'leading' && hasLeading ? 1 : outcome === 'trailing' && railWidth > 0 ? -1 : 0;
+      if (nextArmed !== armed.get()) {
+        armed.set(nextArmed);
+        if (nextArmed !== 0) scheduleOnRN(feedback);
       }
-      offset.set(
-        Math.max(
-          -width.get(),
-          Math.min(hasLeading ? width.get() : 0, start.get() + event.translationX),
-        ),
-      );
     })
     .onEnd((event) => {
+      armed.set(0);
       if (railWidth === 0 && event.translationX < -swipeRules.horizontalActivation) {
-        offset.set(0);
+        offset.set(settleTo(0, event.velocityX));
         if (onUnavailableSwipe) scheduleOnRN(onUnavailableSwipe);
         return;
       }
       // 빠른 밀기는 update 없이 끝날 수 있으므로 최종 네이티브 이동 거리로 판정한다.
-      const result = swipeOutcome(
-        Math.min(hasLeading ? width.get() : 0, start.get() + event.translationX),
-        width.get(),
-        railWidth,
-      );
-      offset.set(withTiming(result === 'open' ? -railWidth : 0, { duration }));
+      const distance = Math.min(hasLeading ? width.get() : 0, start.get() + event.translationX);
+      let result = swipeOutcome(distance, width.get(), railWidth);
+      // 실행(완료·삭제)은 거리로만 정한다(MOB-01). 칸을 열지 닫을지는 던진 방향으로 멈출 곳을 내다봐 정한다.
+      if ((result === 'open' || result === 'close') && railWidth > 0 && distance <= 0) {
+        const landing = distance + project(event.velocityX);
+        result = landing <= -railWidth / 2 ? 'open' : 'close';
+      }
+      offset.set(settleTo(result === 'open' ? -railWidth : 0, event.velocityX));
       scheduleOnRN(settle, result);
     })
     .onFinalize((_event, success) => {
       if (!success) {
-        offset.set(withTiming(0, { duration }));
+        armed.set(0);
+        offset.set(settleTo(0));
         scheduleOnRN(close);
       }
     });
@@ -160,9 +190,7 @@ export function SwipeableRow({
     .minDuration(swipeRules.longPressMs)
     .maxDistance(swipeRules.verticalFailure)
     .onStart(() => {
-      scale.set(
-        withTiming(reduced ? 1 : m.longPressScale, { duration: reduced ? 0 : m.motion.press }),
-      );
+      scale.set(settleTo(reduced ? 1 : m.longPressScale));
       scheduleOnRN(activate);
       scheduleOnRN(feedback);
     })
@@ -170,7 +198,7 @@ export function SwipeableRow({
       if (success) scheduleOnRN(onMenu);
     })
     .onFinalize(() => {
-      scale.set(withTiming(1, { duration: reduced ? 0 : m.motion.press }));
+      scale.set(settleTo(1));
       scheduleOnRN(close);
     });
   const reorder = Gesture.Pan()
@@ -181,7 +209,7 @@ export function SwipeableRow({
       scheduleOnRN(activate);
       scheduleOnRN(feedback);
       scheduleOnRN(setDragging, true);
-      scale.set(reduced ? 1 : m.longPressScale);
+      scale.set(settleTo(reduced ? 1 : m.longPressScale));
     })
     .onUpdate((event) => {
       vertical.set(event.translationY);
@@ -189,11 +217,14 @@ export function SwipeableRow({
     .onEnd((event) => {
       if (Math.abs(event.translationY) < m.space.md) {
         if (holdMenu) scheduleOnRN(onMenu);
-      } else if (onReorder) scheduleOnRN(onReorder, event.translationY);
+      } else if (onReorder) {
+        scheduleOnRN(dropped);
+        scheduleOnRN(onReorder, event.translationY);
+      }
     })
     .onFinalize(() => {
       vertical.set(0);
-      scale.set(1);
+      scale.set(settleTo(1));
       scheduleOnRN(setDragging, false);
     });
   if (context) {
@@ -209,6 +240,10 @@ export function SwipeableRow({
     ],
   }));
   const leadingStyle = useAnimatedStyle(() => ({ opacity: offset.get() > 0 ? 1 : 0 }));
+  // 실행 선을 넘으면 아이콘이 손가락 쪽으로 커져 "놓으면 실행"을 미리 보여 준다.
+  const leadingContentStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: settleTo(armed.get() === 1 ? 1.15 : 1) }],
+  }));
   const trailingStyle = useAnimatedStyle(() => ({ opacity: offset.get() < 0 ? 1 : 0 }));
   return (
     <View
@@ -226,7 +261,9 @@ export function SwipeableRow({
           importantForAccessibility="no-hide-descendants"
           style={[styles.leading, leadingStyle, { backgroundColor: leading.background }]}
         >
-          <View style={[styles.leadingContent, { width: actionWidth }]}>
+          <Animated.View
+            style={[styles.leadingContent, { width: actionWidth }, leadingContentStyle]}
+          >
             <ActionIcon action={leading.id} color={leading.color} />
             <Text
               numberOfLines={getLocale() === 'en' ? 1 : undefined}
@@ -235,7 +272,7 @@ export function SwipeableRow({
             >
               {leading.visualLabel ?? leading.label}
             </Text>
-          </View>
+          </Animated.View>
         </Animated.View>
       )}
       <Animated.View

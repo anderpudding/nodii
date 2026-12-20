@@ -20,7 +20,7 @@ import {
   type FollowList,
   type NodiiClient,
 } from '@nodii/api';
-import { inviteUrl, socialTabs, type SocialProfile, type SocialTab } from '@nodii/core';
+import { inviteUrl, type SocialProfile, type SocialTab } from '@nodii/core';
 import { t, type MessageKey } from '@nodii/i18n';
 import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
 import { Button } from '../../components/Button';
@@ -29,6 +29,8 @@ import { useToast } from '../../components/Toast';
 import { Settings } from '../settings/Settings';
 import { ProfileTool, SocialIcon, profileStyles as s, tabInset, TodayVisible } from './Primitives';
 import { ProfileHeader } from './ProfileHeader';
+import { TabBar } from './TabBar';
+import { PushEntryContext, PushPage } from '../../components/PushPage';
 import { ProfileSetup, ProfileFieldEditor, type ProfileField } from './ProfileForms';
 import { ProfileEdit } from './ProfileEdit';
 import { DefaultVisibilityScreen } from './ProfilePrivacy';
@@ -196,7 +198,7 @@ export function SocialShell({
   consume(token: string): void;
   children: ReactNode;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
   const toast = useToast();
   const [picked, setPicked] = useState<string | null>(null);
@@ -295,30 +297,51 @@ export function SocialShell({
     showOther ||
     ((showPage || (enabled && active === 'profile' && page?.kind === 'search')) &&
       page?.kind !== 'settings');
-  const peoplePage =
+  // 겹쳐 그리는 화면의 깊이. 더 깊어지면 앞으로 밀려 들어오고, 얕아지면(뒤로) 다시 들어오지 않는다.
+  const overlayKey =
+    showOther && other
+      ? `other:${other.userId}`
+      : enabled && active === 'today' && manageToday
+        ? 'people'
+        : (page?.kind ?? 'none');
+  const overlayDepth = showOther
+    ? 3
+    : page?.kind === 'field' ||
+        page?.kind === 'visibility' ||
+        page?.kind === 'blocked' ||
+        page?.kind === 'friendDone'
+      ? 2
+      : page || manageToday
+        ? 1
+        : 0;
+  const [overlay, setOverlay] = useState({ key: overlayKey, depth: overlayDepth, forward: true });
+  if (overlay.key !== overlayKey)
+    setOverlay({ key: overlayKey, depth: overlayDepth, forward: overlayDepth >= overlay.depth });
+  const peoplePage = (goBack: () => void) =>
     enabled && active === 'today' && manageToday ? (
       <TodayPeople
         client={client}
         me={userId}
         own={mine.data ?? undefined}
-        onBack={() => setManageToday(false)}
+        onBack={goBack}
         onFind={() => {
           select('profile');
           openSearch();
         }}
       />
     ) : undefined;
+  const hasPeoplePage = enabled && active === 'today' && manageToday;
   return (
     <VisibilityContext.Provider value={enabled}>
       <View style={s.fill}>
         <View
           style={active === 'today' ? s.fill : { display: 'none' }}
-          accessibilityElementsHidden={active !== 'today' || showOther || !!peoplePage}
+          accessibilityElementsHidden={active !== 'today' || showOther || hasPeoplePage}
           importantForAccessibility={
-            active !== 'today' || showOther || peoplePage ? 'no-hide-descendants' : 'auto'
+            active !== 'today' || showOther || hasPeoplePage ? 'no-hide-descendants' : 'auto'
           }
         >
-          <TodayVisible.Provider value={active === 'today' && !showOther && !peoplePage}>
+          <TodayVisible.Provider value={active === 'today' && !showOther && !hasPeoplePage}>
             <TodaySocialContext.Provider
               value={{
                 friendId,
@@ -401,61 +424,25 @@ export function SocialShell({
             )}
           </View>
         )}
-        {enabled && !showOther && !showPage && !peoplePage && (
-          <View
-            accessibilityRole="tablist"
-            style={{
-              position: 'absolute',
-              bottom: bottom + 6,
-              alignSelf: 'center',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: m.space.xs,
-              height: 60,
-              paddingHorizontal: m.space.sm,
-              borderRadius: m.radius.pill,
-              backgroundColor: colors.surface,
-              boxShadow: isDark
-                ? '0 8px 28px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.07)'
-                : '0 8px 28px rgba(17,19,24,0.14), 0 0 0 1px rgba(17,19,24,0.05)',
-            }}
-          >
-            {socialTabs.map((name) => (
-              <Pressable
-                key={name}
-                accessibilityRole="tab"
-                accessibilityLabel={t(`tabs.${name}`)}
-                accessibilityState={{ selected: active === name }}
-                onPress={() => select(name)}
-                style={({ pressed }) => ({
-                  width: 64,
-                  height: 48,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: active === name ? colors.tabSelected : 'transparent',
-                  borderRadius: m.radius.pill,
-                  opacity: pressed ? m.pressedOpacity : 1,
-                })}
-              >
-                <SocialIcon name={name} color={active === name ? colors.ink : colors.muted} />
-              </Pressable>
-            ))}
-          </View>
+        {enabled && !showOther && !showPage && !hasPeoplePage && (
+          <TabBar active={active} bottom={bottom} onSelect={select} />
         )}
         {showPage && page?.kind === 'settings' && mine.data && account.data && (
-          <Settings
-            {...settings}
-            client={client}
-            profile={account.data}
-            onClose={() => setPage(null)}
-            social={{
-              profile: mine.data,
-              onHandle: () => setPage({ kind: 'field', field: 'handle', from: 'settings' }),
-              onVisibility: () => setPage({ kind: 'visibility' }),
-              onBlocked: () => setPage({ kind: 'blocked' }),
-              onFriendDone: () => setPage({ kind: 'friendDone' }),
-            }}
-          />
+          <PushEntryContext.Provider value={overlay.forward}>
+            <Settings
+              {...settings}
+              client={client}
+              profile={account.data}
+              onClose={() => setPage(null)}
+              social={{
+                profile: mine.data,
+                onHandle: () => setPage({ kind: 'field', field: 'handle', from: 'settings' }),
+                onVisibility: () => setPage({ kind: 'visibility' }),
+                onBlocked: () => setPage({ kind: 'blocked' }),
+                onFriendDone: () => setPage({ kind: 'friendDone' }),
+              }}
+            />
+          </PushEntryContext.Provider>
         )}
         {showPage && page?.kind === 'settings' && !account.data && (
           <View style={[s.center, { position: 'absolute', inset: 0, backgroundColor: colors.bg }]}>
@@ -471,92 +458,93 @@ export function SocialShell({
             <Button quiet label={t('mobile.add.cancel')} onPress={back} />
           </View>
         )}
-        {peoplePage && !showOther && (
-          <View
-            accessibilityViewIsModal
-            style={{
-              position: 'absolute',
-              inset: 0,
-              paddingTop: top,
-              paddingBottom: bottom,
-              backgroundColor: colors.bg,
-            }}
-          >
-            {peoplePage}
+        {hasPeoplePage && !showOther && (
+          <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0 }}>
+            <PushEntryContext.Provider value={overlay.forward}>
+              <PushPage key="people" inline onClose={() => setManageToday(false)}>
+                {(goBack) => (
+                  <View style={{ flex: 1, paddingTop: top, paddingBottom: bottom }}>
+                    {peoplePage(goBack)}
+                  </View>
+                )}
+              </PushPage>
+            </PushEntryContext.Provider>
           </View>
         )}
         {!!modal && (
-          <View
-            accessibilityViewIsModal
-            style={{
-              position: 'absolute',
-              inset: 0,
-              paddingTop: top,
-              paddingBottom: bottom,
-              backgroundColor: colors.bg,
-            }}
-          >
-            {showOther && other ? (
-              <OtherProfile
-                key={other.userId + (other.date ?? '')}
-                initialDate={other.date}
-                client={client}
-                me={userId}
-                userId={other.userId}
-                from={t(other.from ?? `tabs.${tab}`)}
-                onBack={back}
-                onBlocked={back}
-                calendarProfile={account.data}
-              />
-            ) : mine.data && page?.kind === 'edit' ? (
-              <ProfileEdit
-                client={client}
-                profile={mine.data}
-                onBack={back}
-                onField={(field) => setPage({ kind: 'field', field, from: 'edit' })}
-              />
-            ) : mine.data && page?.kind === 'field' ? (
-              <ProfileFieldEditor
-                key={page.field}
-                client={client}
-                profile={mine.data}
-                field={page.field}
-                back={`‹ ${t(page.from === 'edit' ? 'social.edit' : 'settings.title')}`}
-                onBack={back}
-              />
-            ) : page?.kind === 'search' ? (
-              <ProfileSearch
-                client={client}
-                me={userId}
-                text={search}
-                setText={setSearch}
-                onBack={back}
-                onPerson={(target) => setOther({ userId: target, from: 'social.find' })}
-              />
-            ) : page?.kind === 'list' ? (
-              <FollowListPage
-                client={client}
-                me={userId}
-                kind={page.list}
-                counts={counts.data}
-                select={(list) => setPage({ kind: 'list', list })}
-                onFind={openSearch}
-                onInvite={send}
-                onBack={back}
-                onPerson={(target) => setOther({ userId: target, from: `social.${page.list}` })}
-              />
-            ) : page?.kind === 'friendDone' ? (
-              <FriendDoneSettings client={client} me={userId} onBack={back} />
-            ) : page?.kind === 'blocked' ? (
-              <BlockedProfiles client={client} me={userId} onBack={back} />
-            ) : page?.kind === 'visibility' ? (
-              <DefaultVisibilityScreen
-                client={client}
-                userId={userId}
-                visibility={account.data?.defaultVisibility ?? 'private'}
-                onBack={back}
-              />
-            ) : null}
+          // 투명한 틀 안에서 화면만 움직여, 가장자리를 끄는 동안 아래 탭 화면이 보인다.
+          <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0 }}>
+            <PushEntryContext.Provider value={overlay.forward}>
+              <PushPage key={overlayKey} inline onClose={back}>
+                {(goBack) => (
+                  <View style={{ flex: 1, paddingTop: top, paddingBottom: bottom }}>
+                    {showOther && other ? (
+                      <OtherProfile
+                        key={other.userId + (other.date ?? '')}
+                        initialDate={other.date}
+                        client={client}
+                        me={userId}
+                        userId={other.userId}
+                        from={t(other.from ?? `tabs.${tab}`)}
+                        onBack={goBack}
+                        onBlocked={back}
+                        calendarProfile={account.data}
+                      />
+                    ) : mine.data && page?.kind === 'edit' ? (
+                      <ProfileEdit
+                        client={client}
+                        profile={mine.data}
+                        onBack={goBack}
+                        onField={(field) => setPage({ kind: 'field', field, from: 'edit' })}
+                      />
+                    ) : mine.data && page?.kind === 'field' ? (
+                      <ProfileFieldEditor
+                        key={page.field}
+                        client={client}
+                        profile={mine.data}
+                        field={page.field}
+                        back={`‹ ${t(page.from === 'edit' ? 'social.edit' : 'settings.title')}`}
+                        onBack={goBack}
+                      />
+                    ) : page?.kind === 'search' ? (
+                      <ProfileSearch
+                        client={client}
+                        me={userId}
+                        text={search}
+                        setText={setSearch}
+                        onBack={goBack}
+                        onPerson={(target) => setOther({ userId: target, from: 'social.find' })}
+                      />
+                    ) : page?.kind === 'list' ? (
+                      <FollowListPage
+                        client={client}
+                        me={userId}
+                        kind={page.list}
+                        counts={counts.data}
+                        select={(list) => setPage({ kind: 'list', list })}
+                        onFind={openSearch}
+                        onInvite={send}
+                        onBack={goBack}
+                        onPerson={(target) =>
+                          setOther({ userId: target, from: `social.${page.list}` })
+                        }
+                      />
+                    ) : page?.kind === 'friendDone' ? (
+                      <FriendDoneSettings client={client} me={userId} onBack={goBack} />
+                    ) : page?.kind === 'blocked' ? (
+                      <BlockedProfiles client={client} me={userId} onBack={goBack} />
+                    ) : page?.kind === 'visibility' ? (
+                      <DefaultVisibilityScreen
+                        client={client}
+                        userId={userId}
+                        visibility={account.data?.defaultVisibility ?? 'private'}
+                        onBack={goBack}
+                      />
+                    ) : null}
+                  </View>
+                )}
+              </PushPage>
+            </PushEntryContext.Provider>
           </View>
         )}
       </View>

@@ -6,24 +6,18 @@ import {
   useEffect,
   useRef,
   useLayoutEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import {
-  Animated,
-  Easing,
-  Keyboard,
-  PanResponder,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { getLocale, t } from '@nodii/i18n';
 import { useLocale } from '../../lib/use-locale';
 import { metrics as m, useReducedMotion, useTheme } from '../../lib/theme';
+import { project, rubberband, springPhysics, springs } from '../../lib/motion';
 import {
   enqueueToast,
   expireToasts,
@@ -232,8 +226,10 @@ function ToastView({
   ) : null;
 }
 /**
- * 모션 감소에서는 즉시, 그 외에는 토큰 시간에 맞춰 토스트를 올린다.
- * 토스트가 화면을 가리지 않게 아래로 밀면 바로 닫는다(실행 취소 없이 닫기와 같다).
+ * 모션 감소에서는 즉시, 그 외에는 스프링으로 토스트를 올린다.
+ * 토스트가 화면을 가리지 않게 아래로 밀면 닫는다(실행 취소 없이 닫기와 같다).
+ * 끄는 동안 손가락을 1:1로 따라오고, 놓은 속도로 멈출 곳을 내다봐 절반을 넘으면 내보낸다.
+ * 네이티브 제스처라 모달 창 안(시트의 토스트)에서도 끊기지 않는다.
  */
 function ToastFrame({
   children,
@@ -247,78 +243,68 @@ function ToastFrame({
   const enlargedEnglish = useLargeEnglishText();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const [progress] = useState(() => new Animated.Value(1));
-  const [drag] = useState(() => new Animated.Value(0));
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-          !!onSwipeAway && gesture.dy > m.space.sm && gesture.dy > Math.abs(gesture.dx),
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
-        onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dy > m.space.lg || gesture.vy > 0.5) {
-            if (reduced) {
-              onSwipeAway?.(id);
-              return;
-            }
-            Animated.timing(drag, {
-              toValue: m.height.button + m.toastInset * 2,
-              duration: m.motion.menu,
-              useNativeDriver: true,
-            }).start(() => onSwipeAway?.(id));
-          } else
-            Animated.timing(drag, {
-              toValue: 0,
-              duration: m.motion.menu,
-              useNativeDriver: true,
-            }).start();
-        },
-        onPanResponderTerminate: () => drag.setValue(0),
-      }),
-    [drag, reduced, id, onSwipeAway],
-  );
+  const progress = useSharedValue(1);
+  const drag = useSharedValue(0);
   useEffect(() => {
-    progress.stopAnimation();
     if (reduced) {
-      progress.setValue(1);
+      progress.set(1);
       return;
     }
-    progress.setValue(0);
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: m.motion.toast,
-      easing: Easing.bezier(0.16, 1, 0.3, 1),
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
+    progress.set(0);
+    progress.set(withSpring(1, { ...springPhysics(springs.default), overshootClamping: true }));
   }, [progress, reduced]);
+  const away = m.height.button + m.toastInset * 2 + shadowRoom.bottom;
+  function swipeAway() {
+    onSwipeAway?.(id);
+  }
+  /** 내보내는 스프링과 같은 길이 뒤에 닫는다(끝 콜백이 기기에서 오지 않는 경우가 있었다). */
+  function swipeAwayLater() {
+    setTimeout(swipeAway, m.motion.menu);
+  }
+  const pan = Gesture.Pan()
+    .enabled(!!onSwipeAway)
+    .activeOffsetY([-m.space.sm, m.space.sm])
+    .failOffsetX([-m.space.lg, m.space.lg])
+    .onUpdate((event) => {
+      const dy = event.translationY;
+      // 위로는 갈 곳이 없으니 고무줄처럼 조금만 따라온다.
+      drag.set(dy >= 0 ? dy : rubberband(dy, m.height.button));
+    })
+    .onEnd((event) => {
+      const landing = event.translationY + project(event.velocityY);
+      if (landing > m.height.button / 2 && event.translationY > 0) {
+        if (reduced) {
+          scheduleOnRN(swipeAway);
+          return;
+        }
+        drag.set(
+          withSpring(away, {
+            ...springPhysics(springs.default),
+            velocity: event.velocityY,
+            overshootClamping: true,
+          }),
+        );
+        scheduleOnRN(swipeAwayLater);
+      } else
+        drag.set(withSpring(0, { ...springPhysics(springs.momentum), velocity: event.velocityY }));
+    });
+  const motion = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ translateY: (1 - progress.get()) * m.toastInset + drag.get() }],
+  }));
   return (
-    <Animated.View
-      {...pan.panHandlers}
-      style={[
-        styles.toast,
-        enlargedEnglish && { borderRadius: m.radius.card },
-        {
-          backgroundColor: colors.ink,
-          opacity: progress,
-          transform: [
-            {
-              translateY: Animated.add(
-                progress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [m.toastInset, 0],
-                }),
-                drag,
-              ),
-            },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        style={[
+          styles.toast,
+          enlargedEnglish && { borderRadius: m.radius.card },
+          { backgroundColor: colors.ink },
+          motion,
+        ]}
+      >
+        {children}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 /** 실패 안내와 실행 취소는 같은 카탈로그/표시 경로를 사용한다. */

@@ -18,6 +18,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   SectionList,
   StyleSheet,
   Text,
@@ -47,6 +48,7 @@ import { monthGridRange, monthKeyOf, type Profile } from '@nodii/core';
 import { formatISODate, getLocale, t } from '@nodii/i18n';
 import { bindTodayClock } from '../../lib/today-clock';
 import { metrics as m, useTheme } from '../../lib/theme';
+import { haptics } from '../../lib/haptics';
 import { ToastInset, useToast } from '../components/Toast';
 import { droppedRowIndex } from '../components/gestures/swipe';
 import { reorderedTodoKey } from './today/reorder';
@@ -384,6 +386,18 @@ function TodayContent({
   function retry() {
     for (const query of queries) void query.refetch();
   }
+  /** iOS에 익숙한 당겨서 새로고침: 다른 기기에서 바꾼 내용을 바로 다시 받는다. */
+  const [refreshing, setRefreshing] = useState(false);
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await Promise.all(
+        [...queries, ...(monthExpanded ? [month, monthLogs] : [])].map((query) => query.refetch()),
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  }
   const dayMenu = (
     <DayMenu
       sliders={social}
@@ -436,7 +450,10 @@ function TodayContent({
           accessibilityRole="button"
           accessibilityLabel={t('day.today')}
           hitSlop={m.space.xs}
-          onPress={() => selectDate(today)}
+          onPress={() => {
+            if (selectedDate !== today) haptics.selection();
+            selectDate(today);
+          }}
           style={({ pressed }) => [
             styles.today,
             getLocale() === 'en' && { flexShrink: 1 },
@@ -488,6 +505,13 @@ function TodayContent({
           <SectionList
             ref={list}
             testID="day-list"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void refresh()}
+                tintColor={colors.muted}
+              />
+            }
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
             onScroll={(event) => {
