@@ -5,7 +5,7 @@ import { useTodayPeople } from '@nodii/api';
 import { AvatarRow } from './AvatarRow';
 import { TodaySocialContext } from './TodaySocialContext';
 import { VisibilityContext } from './VisibilityContext';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   useMySocialProfile,
   notificationDestination,
@@ -527,7 +527,14 @@ export function SocialShell({
                 )}
               </section>
             ) : null}
-            <nav className="social-tabbar" role="tablist" aria-label={t('tabs.profile')}>
+            <nav
+              className="social-tabbar"
+              role="tablist"
+              aria-label={t('tabs.profile')}
+              style={{ '--tab-index': Math.max(0, socialTabs.indexOf(active)) } as CSSProperties}
+            >
+              {/* 선택 표시는 하나만 두고 고른 탭으로 미끄러지게 한다(index.css --ease-spring). */}
+              <span className="social-tabbar-indicator" aria-hidden="true" />
               {socialTabs.map((name, index) => (
                 <button
                   type="button"
