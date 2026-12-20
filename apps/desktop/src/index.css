@@ -2119,3 +2119,213 @@ html[lang='en'] .settings-header > [aria-hidden='true'] {
 .todo-menu-goal {
   padding: 4px 8px 8px;
 }
+
+/*
+ * Apple 모션 규칙(WWDC 2018 Designing Fluid Interfaces)의 스프링을 CSS 곡선으로 옮긴 값.
+ * default = 감쇠비 1, 응답 0.35초(넘치지 않음) / momentum = 0.8, 0.35초(손가락 속도가 실린 뒤만 살짝 튐).
+ * linear()를 모르는 macOS 12 WebView는 비슷한 cubic-bezier를 쓴다.
+ */
+:root {
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring-momentum: cubic-bezier(0.25, 1.1, 0.35, 1);
+  --spring-duration: 470ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0,
+      0.049,
+      0.158,
+      0.286,
+      0.412,
+      0.527,
+      0.625,
+      0.707,
+      0.773,
+      0.826,
+      0.867,
+      0.9,
+      0.924,
+      0.943,
+      0.958,
+      0.968,
+      0.977,
+      0.983,
+      0.987,
+      0.991,
+      0.993,
+      0.995,
+      0.996,
+      0.997,
+      1
+    );
+    --ease-spring-momentum: linear(
+      0,
+      0.027,
+      0.096,
+      0.188,
+      0.292,
+      0.398,
+      0.5,
+      0.594,
+      0.678,
+      0.751,
+      0.812,
+      0.863,
+      0.904,
+      0.937,
+      0.962,
+      0.98,
+      0.994,
+      1.003,
+      1.009,
+      1.013,
+      1.015,
+      1.015,
+      1.015,
+      1.014,
+      1.012,
+      1.011,
+      1.009,
+      1.007,
+      1.006,
+      1.005,
+      1.004,
+      1.003,
+      1
+    );
+  }
+}
+
+/*
+ * 시트: 재질이 나타나듯(materialize) 살짝 작은 크기에서 커지며 선명해지고, 배경은 제자리에서 어두워진다.
+ * 닫을 때는 같은 길로 줄어들며 사라진다(data-closing). 배경은 opacity 대신 색을 바꿔 시트까지 흐리지 않는다.
+ */
+.sheet-backdrop {
+  animation: sheet-backdrop-in 200ms ease-out;
+}
+.goal-sheet {
+  transform-origin: top center;
+  animation: sheet-in var(--spring-duration) var(--ease-spring);
+}
+.sheet-backdrop[data-closing] {
+  animation: sheet-backdrop-out 160ms ease-in forwards;
+}
+.sheet-backdrop[data-closing] .goal-sheet {
+  animation: sheet-out 160ms ease-in forwards;
+}
+@keyframes sheet-backdrop-in {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes sheet-backdrop-out {
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+/*
+ * 메뉴·팝오버: 누른 버튼 쪽에서 커져 나오고(origin = 트리거), 닫힐 때 같은 쪽으로 줄어든다.
+ * Radix는 data-state="closed" 애니메이션이 끝날 때까지 기다렸다가 내린다.
+ */
+.todo-menu,
+.date-popover {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(
+      --radix-context-menu-content-transform-origin,
+      var(--radix-popover-content-transform-origin, top right)
+    )
+  );
+  animation: menu-in 260ms var(--ease-spring);
+}
+.todo-menu[data-state='closed'],
+.date-popover[data-state='closed'] {
+  animation: menu-out 120ms ease-in forwards;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* 달력: 트랙패드로 넘기는 동안 격자가 손가락을 따라오도록 넘치는 부분을 자른다. */
+.month-calendar {
+  overflow-x: clip;
+}
+.calendar-grid {
+  will-change: transform;
+}
+
+/* 끌어서 순서 바꾸기: 든 행은 살짝 떠오르고 그림자가 깊어진다. */
+.sortable-dragging {
+  position: relative;
+  z-index: 2;
+  scale: 1.02;
+  box-shadow: 0 12px 32px rgba(17, 19, 24, 0.16);
+  border-radius: 14px;
+  background: var(--color-bg);
+  transition:
+    scale var(--spring-duration) var(--ease-spring),
+    box-shadow 200ms ease-out;
+}
+.dark .sortable-dragging {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sortable-dragging {
+    scale: none;
+  }
+}
+
+/*
+ * 누름 피드백(Apple "Respond on pointer-down"): 누르는 순간 바로 살짝 줄어들고,
+ * 떼면 스프링으로 돌아온다. 크기는 별도 속성(scale)이라 다른 transform과 겹치지 않는다.
+ */
+.button,
+.calendar-cell,
+.social-tabbar button,
+.settings-link-row {
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out,
+    scale var(--spring-duration) var(--ease-spring);
+}
+.button:active:not(:disabled),
+.calendar-cell:active:not([data-disabled]),
+.social-tabbar button:active,
+.settings-link-row:active {
+  scale: 0.97;
+  transition-duration: 0.15s, 0.15s, 0.15s, 100ms;
+  transition-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .calendar-cell:active:not([data-disabled]),
+  .social-tabbar button:active,
+  .settings-link-row:active {
+    scale: none;
+  }
+}

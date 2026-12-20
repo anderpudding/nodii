@@ -6,6 +6,7 @@ import { adjacentMonthKey } from '@nodii/api';
 import { CalendarStamp } from './CalendarStamp';
 import { Button } from '../../components/ui/button';
 import { CalendarChevron } from '../../components/ui/icons';
+import { useTrackpadPaging } from './use-trackpad-paging';
 
 /** 표시만 UTC로 고정해 저장 날짜가 시간대로 밀리지 않게 한다. */
 export function formatCalendarDate(
@@ -44,6 +45,12 @@ export function CalendarGrid({
 }: CalendarProps) {
   const headingId = useId();
   const grid = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useTrackpadPaging(root, grid, week ? week.start : month, (direction) =>
+    week
+      ? week.onChange(addDays(week.start, direction * 7))
+      : onMonthChange(adjacentMonthKey(month, direction)),
+  );
   const [focused, setFocused] = useState(selectedDate);
   const days = week
     ? Array.from({ length: 7 }, (_, i) => addDays(week.start, i))
@@ -65,7 +72,7 @@ export function CalendarGrid({
     onSelect(today);
   };
   return (
-    <div className="month-calendar">
+    <div ref={root} className="month-calendar">
       <div className="calendar-header">
         <h2 id={headingId}>
           {monthTitleAction ? (
