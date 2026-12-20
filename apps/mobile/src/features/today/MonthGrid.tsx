@@ -1,9 +1,12 @@
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
 import { monthKeyOf, weekdayOf, type DaySummary, type ISODate } from '@nodii/core';
 import { getLocale, weekdayName, t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { DayCell } from './DayCell';
+import { usePageSwipe } from '../../components/gestures/page-swipe';
+import { haptics } from '../../../lib/haptics';
 import { mobileMonthWeeks } from './calendar-model';
 
 /** CAL-01/MOB-02: 달 밀기는 격자 안에서만 받으며 행 밀기의 responder와 겹치지 않는다. */
@@ -30,81 +33,85 @@ export function MonthGrid({
 }) {
   const { colors } = useTheme();
   const weeks = mobileMonthWeeks(month, weekStart);
-  const pan = Gesture.Pan()
-    .activeOffsetX([-m.space.md, m.space.md])
-    .failOffsetY([-m.space.sm, m.space.sm])
-    .runOnJS(true)
-    .onEnd((event) => {
-      if (Math.abs(event.translationX) > m.height.touch) onMove(event.translationX < 0 ? 1 : -1);
-    });
+  const swipe = usePageSwipe(month, onMove);
   return (
-    <GestureDetector gesture={pan}>
-      <View
-        testID="month-grid"
-        accessibilityLabel={t('calendar.month')}
-        accessibilityActions={[
-          { name: 'decrement', label: t('calendar.previousMonth') },
-          { name: 'increment', label: t('calendar.nextMonth') },
-        ]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'decrement') onMove(-1);
-          if (event.nativeEvent.actionName === 'increment') onMove(1);
-        }}
-        style={[styles.grid, { backgroundColor: colors.bg, borderBottomColor: colors.line }]}
-      >
-        <View style={styles.week}>
-          {weeks[0]!.map((date, i) => (
-            <Text
-              key={date}
-              numberOfLines={getLocale() === 'en' ? 1 : undefined}
-              adjustsFontSizeToFit={getLocale() === 'en'}
-              style={[
-                styles.weekday,
-                {
-                  color:
-                    (i + weekStart) % 7 === 0
-                      ? colors.sun
-                      : (i + weekStart) % 7 === 6
-                        ? colors.sat
-                        : colors.muted,
-                },
-              ]}
-            >
-              {weekdayName(weekdayOf(date) as 0 | 1 | 2 | 3 | 4 | 5 | 6, 'short')}
-            </Text>
-          ))}
-        </View>
-        {weeks.map((week) => (
-          <View key={week[0]} testID="month-week" style={styles.week}>
-            {week.map((date) =>
-              monthKeyOf(date) === month ? (
-                <DayCell
-                  key={date}
-                  date={date}
-                  today={today}
-                  selected={date === selectedDate}
-                  summary={summary.get(date)}
-                  goalColors={stampColors?.get(date)}
-                  monthly
-                  disabled={isDisabled?.(date)}
-                  onPress={() => onSelect(date)}
-                />
-              ) : (
-                <View
-                  key={date}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={styles.emptyCell}
-                />
-              ),
-            )}
+    <View style={styles.clip} onLayout={swipe.onLayout}>
+      <GestureDetector gesture={swipe.gesture}>
+        <Animated.View
+          testID="month-grid"
+          accessibilityLabel={t('calendar.month')}
+          accessibilityActions={[
+            { name: 'decrement', label: t('calendar.previousMonth') },
+            { name: 'increment', label: t('calendar.nextMonth') },
+          ]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === 'decrement') onMove(-1);
+            if (event.nativeEvent.actionName === 'increment') onMove(1);
+          }}
+          style={[
+            styles.grid,
+            { backgroundColor: colors.bg, borderBottomColor: colors.line },
+            swipe.style,
+          ]}
+        >
+          <View style={styles.week}>
+            {weeks[0]!.map((date, i) => (
+              <Text
+                key={date}
+                numberOfLines={getLocale() === 'en' ? 1 : undefined}
+                adjustsFontSizeToFit={getLocale() === 'en'}
+                style={[
+                  styles.weekday,
+                  {
+                    color:
+                      (i + weekStart) % 7 === 0
+                        ? colors.sun
+                        : (i + weekStart) % 7 === 6
+                          ? colors.sat
+                          : colors.muted,
+                  },
+                ]}
+              >
+                {weekdayName(weekdayOf(date) as 0 | 1 | 2 | 3 | 4 | 5 | 6, 'short')}
+              </Text>
+            ))}
           </View>
-        ))}
-      </View>
-    </GestureDetector>
+          {weeks.map((week) => (
+            <View key={week[0]} testID="month-week" style={styles.week}>
+              {week.map((date) =>
+                monthKeyOf(date) === month ? (
+                  <DayCell
+                    key={date}
+                    date={date}
+                    today={today}
+                    selected={date === selectedDate}
+                    summary={summary.get(date)}
+                    goalColors={stampColors?.get(date)}
+                    monthly
+                    disabled={isDisabled?.(date)}
+                    onPress={() => {
+                      if (date !== selectedDate) haptics.selection();
+                      onSelect(date);
+                    }}
+                  />
+                ) : (
+                  <View
+                    key={date}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={styles.emptyCell}
+                  />
+                ),
+              )}
+            </View>
+          ))}
+        </Animated.View>
+      </GestureDetector>
+    </View>
   );
 }
 const styles = StyleSheet.create({
+  clip: { overflow: 'hidden' },
   grid: { paddingHorizontal: m.space.sm, paddingBottom: m.space.sm, borderBottomWidth: 0 },
   week: { flexDirection: 'row' },
   emptyCell: { flex: 1, minWidth: m.height.touch },
