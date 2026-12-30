@@ -8,12 +8,14 @@ describe('redactTelemetry', () => {
       request: { headers: { Authorization: 'Bearer private' } },
       extra: { todo: 'private todo' },
       exception: { values: [{ type: 'Error', value: 'Failed for private@example.com' }] },
-      breadcrumbs: [{ data: { access_token: 'private', status_code: 401 } }],
+      breadcrumbs: [{ category: 'ui.click', message: 'button[aria-label="private todo"]' }],
+      contexts: { response: { access_token: 'private', status_code: 401 } },
     };
     const result = redactTelemetry(event);
     expect(JSON.stringify(result)).not.toContain('private');
     expect(result.exception.values[0]).toEqual({ type: 'Error', value: 'Failed for [Filtered]' });
-    expect(result.breadcrumbs[0]?.data.status_code).toBe(401);
+    expect(result).not.toHaveProperty('breadcrumbs');
+    expect(result.contexts.response.status_code).toBe(401);
     expect(event.user.email).toBe('private@example.com');
   });
 
@@ -28,6 +30,21 @@ describe('redactTelemetry', () => {
     expect(result.url).toBe('https://example.com/rest/v1/todos');
     expect(result.count).toBe(0);
     expect(result.data).toBeNull();
+  });
+
+  it('masks account and item UUIDs but keeps source map debug IDs', () => {
+    const id = '3F2504E0-4F89-41D3-9A0C-0305E82C3301';
+    const event = {
+      event_id: '3f2504e04f8941d39a0c0305e82c3301',
+      message: `todo_${id} failed at https://example.com/avatars/${id}/photo.jpg?token=x`,
+      debug_meta: { images: [{ type: 'sourcemap', debug_id: id }] },
+    };
+    const result = redactTelemetry(event);
+    expect(result.message).toBe(
+      'todo_[Filtered] failed at https://example.com/avatars/[Filtered]/photo.jpg',
+    );
+    expect(result.event_id).toBe(event.event_id);
+    expect(result.debug_meta).toEqual(event.debug_meta);
   });
 
   it('redacts camelCase credentials and SDK header attributes in transaction payloads', () => {
