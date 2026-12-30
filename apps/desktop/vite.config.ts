@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import process from 'node:process';
@@ -9,7 +10,17 @@ const host = process.env.TAURI_DEV_HOST;
 // https://tauri.app/start/frontend/vite/
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    sentryVitePlugin({
+      org: 'nodii',
+      project: 'nodii-desktop',
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      release: { name: process.env.VITE_SENTRY_RELEASE },
+      telemetry: false,
+    }),
+  ],
   // Rust 컴파일 오류가 가려지지 않게 한다
   clearScreen: false,
   server: {

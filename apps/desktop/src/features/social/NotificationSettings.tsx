@@ -15,7 +15,8 @@ interface Props {
   me: string;
 }
 
-function SettingSwitch({
+/** 설정 카드 안에서 같은 모양으로 쓰는 스위치 줄. */
+export function SettingSwitch({
   label,
   checked,
   disabled,

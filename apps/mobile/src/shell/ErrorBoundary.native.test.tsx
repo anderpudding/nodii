@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/react-native';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { hideAsync } from 'expo-splash-screen';
@@ -23,6 +24,10 @@ it('렌더 오류 때 스플래시를 닫고 재시도로 화면을 다시 마�
   );
   expect(screen.getByText(t('mobile.error.title'))).toBeTruthy();
   await waitFor(() => expect(hideAsync).toHaveBeenCalled());
+  expect(captureException).toHaveBeenCalledWith(
+    expect.objectContaining({ message: 'render failed' }),
+    expect.objectContaining({ contexts: expect.objectContaining({ react: expect.any(Object) }) }),
+  );
   failed = false;
   fireEvent.press(screen.getByRole('button', { name: t('common.tryAgain') }));
   expect(screen.getByText('복구 완료')).toBeTruthy();

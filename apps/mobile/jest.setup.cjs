@@ -1,6 +1,10 @@
 /* global jest, require, beforeEach */
 /* eslint-disable @typescript-eslint/no-require-imports -- Expo Jest의 CJS 초기화는 require를 사용한다. */
 require('react-native-gesture-handler/jestSetup');
+jest.mock('@sentry/react-native', () => ({
+  captureException: jest.fn(),
+  getClient: jest.fn(),
+}));
 jest.mock('react-native-reanimated', () => {
   const mock = require('react-native-reanimated/mock');
   return mock;

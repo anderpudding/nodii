@@ -1,4 +1,5 @@
-import { Component, type ReactNode } from 'react';
+import * as Sentry from '@sentry/react-native';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { t } from '@nodii/i18n';
@@ -23,7 +24,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  override componentDidCatch() {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
+    Sentry.captureException(error, {
+      contexts: { react: { componentStack: info.componentStack } },
+    });
     void SplashScreen.hideAsync().catch(() => {
       // 렌더 복구는 유지하며 네이티브 오류 내용(개인정보 포함 가능)은 출력하지 않는다.
     });

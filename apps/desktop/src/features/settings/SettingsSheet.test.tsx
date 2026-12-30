@@ -136,3 +136,13 @@ it('보관한 목표 행에서 보관함으로 이동한다', async () => {
   await user.click(screen.getByRole('button', { name: /보관한 목표/ }));
   expect(openArchivedGoals).toHaveBeenCalledOnce();
 });
+it('오류 보고를 기기에서 끄고 켤 수 있다', async () => {
+  const { user } = setup();
+  const toggle = screen.getByRole('switch', { name: '오류 보고 보내기' });
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
+  await user.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'));
+  expect(localStorage.getItem('nodii-error-reports')).toBe('off');
+  await user.click(toggle);
+  await waitFor(() => expect(localStorage.getItem('nodii-error-reports')).toBe('on'));
+});

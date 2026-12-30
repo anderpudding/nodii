@@ -9,6 +9,7 @@ coverage/
 .env
 .env.local
 .env.*.local
+.env.sentry-build-plugin
 
 # Tauri / Rust
 apps/desktop/src-tauri/target/

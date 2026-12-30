@@ -1,4 +1,5 @@
 import { beforeEach, vi } from 'vitest';
+vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 vi.mock('@react-native-async-storage/async-storage', () => {
   const values = new Map<string, string>();
   return {

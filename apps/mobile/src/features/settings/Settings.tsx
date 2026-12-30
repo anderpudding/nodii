@@ -26,6 +26,7 @@ import { AccountDelete } from './AccountDelete';
 import { SearchableSwitch, type SocialSettings } from '../social/ProfilePrivacy';
 import { settingsStyles as s } from './styles';
 import { SettingsLinkRow } from './SettingsLinkRow';
+import { ErrorReportingSwitch } from './ErrorReportingSwitch';
 
 /** SET-01/02/07: 보기·계정·관리·정보를 네 카드로 묶어 같은 하루의 설정을 제공한다. */
 export function Settings({
@@ -248,6 +249,7 @@ export function Settings({
               onPress={() => void openLink(url)}
             />
           ))}
+          <ErrorReportingSwitch />
           <RoutineOption
             inline
             descriptionBelow

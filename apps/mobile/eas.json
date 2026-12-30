@@ -6,18 +6,37 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://64e0b3db0b12bfe0cb08a09e9f712577@o4512689649418240.ingest.us.sentry.io/4512689766793216",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "development"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://64e0b3db0b12bfe0cb08a09e9f712577@o4512689649418240.ingest.us.sentry.io/4512689766793216",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "preview"
+      }
     },
     "staging": {
       "distribution": "store",
       "environment": "preview",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://64e0b3db0b12bfe0cb08a09e9f712577@o4512689649418240.ingest.us.sentry.io/4512689766793216",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "preview"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://64e0b3db0b12bfe0cb08a09e9f712577@o4512689649418240.ingest.us.sentry.io/4512689766793216",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production"
+      }
     }
   },
   "submit": {
