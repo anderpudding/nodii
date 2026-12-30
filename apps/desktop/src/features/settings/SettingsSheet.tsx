@@ -1,4 +1,4 @@
-import { NotificationSettings } from '../social/NotificationSettings';
+import { NotificationSettings, SettingSwitch } from '../social/NotificationSettings';
 import { t } from '@nodii/i18n';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import { logout } from '../../lib/logout';
 import { links, openLink } from '../../lib/links';
 import { setLanguage, useLanguage } from '../../lib/language';
 import { setTheme, useTheme, type Theme } from '../../lib/theme';
+import { setErrorReporting, useErrorReporting } from '../../lib/error-reporting';
 import { notifyError } from '../../lib/notify-error';
 import { ProfilePrivacy, type SocialSettings } from '../social/ProfilePrivacy';
 import { useConnectivity } from '../../lib/connectivity';
@@ -175,6 +176,8 @@ export function SettingsSheet({
   const language = useLanguage();
   const [languagePending, setLanguagePending] = useState(false);
   const [themePending, setThemePending] = useState(false);
+  const errorReports = useErrorReporting();
+  const [errorReportsPending, setErrorReportsPending] = useState(false);
   const [pending, setPending] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // 언어 전환 때 조회 상태 문구가 이전 언어로 남지 않도록 값과 상태만 보관한다.
@@ -429,6 +432,22 @@ export function SettingsSheet({
                   <span aria-hidden="true">{url ? '↗' : t('settings.link.pending')}</span>
                 </button>
               ))}
+              <SettingSwitch
+                label={t('settings.errorReports')}
+                checked={errorReports}
+                disabled={errorReportsPending}
+                onClick={() => {
+                  setErrorReportsPending(true);
+                  void setErrorReporting(!errorReports)
+                    .catch(() => toast.error(t('settings.errorReports.saveFailed')))
+                    .finally(() => setErrorReportsPending(false));
+                }}
+              >
+                <div>
+                  <span>{t('settings.errorReports')}</span>
+                  <p className="supporting">{t('settings.errorReports.help')}</p>
+                </div>
+              </SettingSwitch>
               <div className="settings-card-row">
                 <span>{t('settings.version')}</span>
                 <span className="settings-value version-details">
