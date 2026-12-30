@@ -42,6 +42,9 @@ jobs:
     env:
       PROFILE_PATH: apps/desktop/src-tauri/profiles/Nodii_MAS.provisionprofile
       ENV_FILE: apps/desktop/.env.production.local
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN || 'https://decd70a3889873902c6fc23c9caf0a0a@o4512689649418240.ingest.us.sentry.io/4512689766662144' }}
+      VITE_SENTRY_ENVIRONMENT: production
+      VITE_SENTRY_RELEASE: nodii-desktop@${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 
@@ -202,15 +205,23 @@ jobs:
             echo "VITE_PRIVACY_URL=$VITE_PRIVACY_URL"
             echo "VITE_TERMS_URL=$VITE_TERMS_URL"
             echo "VITE_SUPPORT_URL=$VITE_SUPPORT_URL"
+            echo "VITE_SENTRY_DSN=$VITE_SENTRY_DSN"
+            echo "VITE_SENTRY_ENVIRONMENT=$VITE_SENTRY_ENVIRONMENT"
+            echo "VITE_SENTRY_RELEASE=$VITE_SENTRY_RELEASE"
           } > "$ENV_FILE"
 
       - name: Build and upload
         env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
+          if [[ -z "$SENTRY_AUTH_TOKEN" ]]; then
+            echo "::error::SENTRY_AUTH_TOKEN is required to upload production source maps (docs/17-sentry-setup.md)."
+            exit 1
+          fi
           # 빌드 번호는 업로드마다 커져야 한다. 로컬 스크립트 기본값과 같은 UTC 시각 형식을 써서
           # 로컬·CI 업로드가 섞여도 단조 증가한다.
           BUNDLE_VERSION="$(date -u +%Y%m%d%H%M)"
