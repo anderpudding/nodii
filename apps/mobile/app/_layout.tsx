@@ -1,5 +1,3 @@
-import { navigationIntegration } from '../lib/sentry';
-import * as Sentry from '@sentry/react-native';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { useFonts } from 'expo-font';
@@ -9,7 +7,7 @@ import medium from '../assets/fonts/Pretendard-Medium.otf';
 import semiBold from '../assets/fonts/Pretendard-SemiBold.otf';
 import bold from '../assets/fonts/Pretendard-Bold.otf';
 import extraBold from '../assets/fonts/Pretendard-ExtraBold.otf';
-import { Stack, useNavigationContainerRef } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,6 +17,7 @@ import { configurePseudoLocale } from '../lib/pseudo-locale';
 import { useLocale } from '../lib/use-locale';
 import { restoreLanguage, bindLanguage } from '../lib/language-preference';
 import { restoreTheme } from '../lib/theme-preference';
+import { restoreErrorReporting } from '../lib/error-reporting';
 import { bindConnectivity } from '../lib/connectivity';
 import { ToastProvider } from '../src/components/Toast';
 import { SheetBackdropProvider } from '../src/components/sheet-backdrop';
@@ -26,6 +25,8 @@ import { ErrorBoundary } from '../src/shell/ErrorBoundary';
 import { STARTUP_TIMEOUT_MS, withStartupTimeout } from '../lib/startup-timeout';
 
 configurePseudoLocale(__DEV__, process.env.EXPO_PUBLIC_PSEUDO_LOCALE);
+// 첫 화면 오류도 잡을 수 있게 렌더를 기다리지 않고 시작한다.
+void restoreErrorReporting();
 
 // AUTH-02: 세션 복원이 끝나기 전에 네이티브 스플래시가 사라지지 않게 한다.
 void SplashScreen.preventAutoHideAsync().catch(() => {
@@ -33,17 +34,14 @@ void SplashScreen.preventAutoHideAsync().catch(() => {
 });
 const queryClient = new QueryClient();
 
-function RootLayout() {
+export default function RootLayout() {
   return (
     <ErrorBoundary>
       <RootContent />
     </ErrorBoundary>
   );
 }
-export default Sentry.wrap(RootLayout);
-
 function RootContent() {
-  const navigationRef = useNavigationContainerRef();
   useLocale();
   const { colors } = useTheme();
   const [themeLoaded, setThemeLoaded] = useState(false);
@@ -64,10 +62,6 @@ function RootContent() {
     'Pretendard-Bold': bold,
     'Pretendard-ExtraBold': extraBold,
   });
-  useEffect(() => {
-    if (fontsLoaded && themeLoaded)
-      navigationIntegration?.registerNavigationContainer(navigationRef);
-  }, [fontsLoaded, themeLoaded, navigationRef]);
   const [fontTimedOut, setFontTimedOut] = useState(false);
   useEffect(() => {
     if (fontsLoaded || fontError) return;

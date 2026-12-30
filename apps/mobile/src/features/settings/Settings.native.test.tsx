@@ -170,3 +170,15 @@ it('English를 고르면 설정 화면과 선택 상태를 유지하고 저장 �
     true,
   );
 });
+it('오류 보고를 이 기기에서 끄고 저장한다', async () => {
+  await mount();
+  const toggle = screen.getByRole('switch', { name: '오류 보고 보내기' });
+  expect(toggle.props.accessibilityState.checked).toBe(true);
+  fireEvent.press(toggle);
+  await waitFor(() =>
+    expect(
+      screen.getByRole('switch', { name: '오류 보고 보내기' }).props.accessibilityState,
+    ).toEqual({ checked: false, disabled: false }),
+  );
+  expect(await AsyncStorage.getItem('nodii.errorReports')).toBe('off');
+});
