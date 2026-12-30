@@ -4,16 +4,20 @@
 
 조직은 `nodii`이고, macOS React/WebView 오류는 `nodii-desktop`, iOS Expo/React Native 오류·네이티브 크래시는 `nodii-mobile`로 보냅니다. 데스크톱 Rust 셸의 panic/native crash 수집은 이번 React SDK 설정에 포함되지 않습니다.
 
-- `apps/desktop/src/lib/sentry.ts`: 진입점의 첫 import. React 19 오류 훅, 브라우저 추적, 마스킹된 Replay, 구조화 로그.
-- `apps/mobile/lib/sentry.ts`: Expo Router 진입점의 첫 import. Router 추적, root wrapper, 기존 ErrorBoundary 보고, 네이티브 Replay 및 크래시 수집. Expo Go에서는 네이티브 수집·Replay를 사용하지 않습니다. 새 네이티브 빌드가 필요합니다.
-- `packages/api/src/telemetry.ts`: 두 앱의 이벤트·로그·추적에서 user/request/extra를 제외하고, 이메일·Bearer/JWT·URL 쿼리와 fragment 및 이름이 알려진 인증 필드를 가립니다. 임의의 모든 개인정보를 검출하는 기능은 아니므로 사용자 본문을 로그에 넣지 않습니다. 모바일 transaction 전체에도 `beforeSendTransaction`을 적용하며, camelCase/snake_case와 dotted header 속성의 인증 키를 같은 규칙으로 가립니다. 콘솔 로그 자동 전송을 끄고 고정 문구의 SDK 초기화 로그만 보냅니다.
-- Replay는 텍스트·입력·이미지를 마스킹합니다. 벡터도 모바일에서 가립니다. 새 UI·커스텀 네이티브 뷰는 출시 전 마스킹을 직접 확인합니다.
+- `apps/desktop/src/lib/sentry.ts`: React 19 오류 훅과 처리되지 않은 오류를 보냅니다.
+- `apps/mobile/lib/sentry.ts`: 화면 오류와 iOS 네이티브 크래시를 보냅니다. Expo Go에서는 켜지지 않습니다.
+- 두 앱의 `lib/error-reporting.ts`: 설정의 "오류 보고 보내기" 스위치. 기본은 켜짐이고 기기별로 저장합니다. 끄면 바로 멈추고 다음 실행 때도 초기화하지 않습니다. 저장된 선택을 읽지 못하면 그 실행에서는 보내지 않습니다.
+- `packages/api/src/telemetry.ts`: 두 앱의 JS 오류에서 user/request/extra/breadcrumbs를 버리고 이메일·Bearer/JWT·URL 쿼리와 fragment·UUID·이름이 알려진 인증 필드를 가립니다. 소스맵에 필요한 `debug_meta`는 건드리지 않습니다. 모든 개인정보를 찾아내지는 못하므로 오류 메시지에 사용자 본문을 넣지 않습니다.
 
-샘플링: 개발 추적 1.0, 운영 추적 0.1. Nodii 조직의 SDK 권장값을 조회해 일반 Replay 0.1, 오류 발생 Replay 1.0으로 설정했습니다. 추적 헤더를 Supabase에 추가하지 않습니다. SDK 11의 `dataCollection`으로 데스크톱 요청 본문·헤더·쿠키·쿼리·자동 사용자 정보 수집을 끕니다. 모바일은 `sendDefaultPii: false`를 사용합니다.
+**오류와 크래시만 보냅니다(2026-12-30 결정).** Replay, 성능 추적, 로그, 세션 집계, 앱 멈춤 진단, breadcrumb는 끕니다. breadcrumb에는 버튼 이름으로 할 일 제목이, 요청 주소로 계정 ID가 들어갈 수 있습니다. 다시 켜려면 개인정보처리방침과 App Store 라벨도 함께 바꿔야 합니다.
+
+iOS 네이티브 크래시는 JS `beforeSend`를 거치지 않습니다. 그래서 네이티브 쪽은 수집 항목 자체를 끄고, SDK가 붙이는 설치 ID는 모두 같은 값(`anonymous`)으로 덮습니다. 이 때문에 Sentry의 "영향받은 사용자 수"는 쓸 수 없습니다.
+
+Sentry 조직 설정에서 Data Scrubber와 Prevent Storing of IP Addresses를 켰습니다(2026-12-30).
 
 ## 로컬 개발
 
-각 앱의 `.env.example`에 Sentry 키 이름이 있습니다. Git에서 제외되는 `.env.development.local`을 두 앱에 생성해 개발 DSN을 설정했습니다. 기존 `.env.local`·`.env.production.local`은 변경하지 않았습니다. DSN이 없으면 SDK는 초기화되지 않습니다.
+개발 빌드는 DSN이 있어도 아무것도 보내지 않습니다. 수신 확인은 TestFlight 빌드로 합니다. 각 앱의 `.env.example`에 Sentry 키 이름이 있습니다. Git에서 제외되는 `.env.development.local`을 두 앱에 생성해 개발 DSN을 설정했습니다. 기존 `.env.local`·`.env.production.local`은 변경하지 않았습니다. DSN이 없으면 SDK는 초기화되지 않습니다.
 
 ```sh
 pnpm dev
@@ -24,7 +28,7 @@ pnpm --filter @nodii/mobile exec expo run:ios
 
 ## macOS 운영 빌드
 
-`.github/workflows/release.yml`에 공개 DSN·`production` 환경·커밋 SHA 기반 release를 연결했습니다. DSN은 GitHub 변수 `VITE_SENTRY_DSN`으로 바꿀 수 있습니다. Vite 플러그인은 인증된 빌드에서 숨겨진 소스맵을 생성하고 업로드 후 배포 출력에서 지웁니다. Tauri CSP는 해당 조직의 ingest 호스트와 Replay worker의 blob만 허용하도록 확장했습니다.
+`.github/workflows/release.yml`에 공개 DSN·`production` 환경·커밋 SHA 기반 release를 연결했습니다. DSN은 GitHub 변수 `VITE_SENTRY_DSN`으로 바꿀 수 있습니다. Vite 플러그인은 인증된 빌드에서 숨겨진 소스맵을 생성하고 업로드 후 배포 출력에서 지웁니다. Tauri CSP에는 해당 조직의 ingest 호스트만 추가했습니다.
 
 출시 전에 GitHub Actions secret `SENTRY_AUTH_TOKEN`을 등록합니다. `nodii-desktop` 소스맵 업로드에 필요한 권한의 Sentry organization build token을 사용합니다. 릴리스 워크플로는 토큰이 없으면 업로드 전에 실패하도록 했습니다. 토큰은 빌드 프로세스 환경에만 전달됩니다.
 
@@ -43,16 +47,18 @@ pnpm build:web
 
 Expo Sentry 플러그인과 Metro debug ID serializer를 설정했습니다. 새 네이티브 빌드에서 JavaScript/Hermes 소스맵과 iOS debug symbols 업로드 스크립트가 생성됩니다. EAS의 development·preview·production 환경마다 `SENTRY_AUTH_TOKEN`을 secret으로 등록합니다. 토큰을 app.json이나 eas.json에 넣지 않습니다.
 
-Apple privacy manifest에 crash/performance/diagnostic data와 SDK가 요구하는 API 사용 사유를 추가했습니다. 출시 전 개인정보처리방침과 App Store 개인정보 공개 항목에 Sentry 및 Replay 수집 내용이 맞는지 확인합니다.
+Apple privacy manifest에 crash/other diagnostic data와 SDK가 요구하는 API 사용 사유를 추가했습니다. App Store 개인정보 라벨은 두 앱 모두 진단 → 크래시 데이터·기타 진단 데이터, 앱 기능 목적, 추적 안 함으로 신고합니다. `site/privacy.html`은 `main`에 병합되면 바로 게시됩니다. 시행일은 2027년 1월 1일입니다.
 
 ## 검증 및 다음 단계
+
+> 아래는 2026-12-30 첫 설정 때의 기록입니다. 이후 Replay·추적·로그를 껐으므로 관련 확인 항목은 더 이상 필요하지 않습니다.
 
 SDK 통합 후 lint·format:check·typecheck·전체 테스트 831개가 통과했습니다. 데이터베이스 변경은 없으므로 DB reset/test/types는 실행하지 않았습니다.
 
 - 데스크톱 개발 앱 오류: [NODII-DESKTOP-1](https://nodii.sentry.io/issues/7925616302/), `Sentry test error desktop 20261230-0911`. 초기화 로그·추적·Replay ID 수신도 확인했습니다.
 - 운영 소스맵: 로컬 Vite 운영 빌드에서 실제 업로드 성공을 확인했습니다. 새 오류 [NODII-DESKTOP-2](https://nodii.sentry.io/issues/7925625691/)에서 축소된 번들의 원본 `src/main.tsx` 오류 줄과 주변 코드가 복원됐습니다. 업로드한 map 파일은 배포 출력에서 삭제됐습니다.
 
-운영 반영은 build token 등록, 실제 기기에서 Replay 마스킹 확인, 새 배포 후 테스트 오류 수신 및 원본 프레임 확인 순서입니다. 앱 배포·스토어 제출·Git push는 별도 승인 후 진행합니다.
+운영 반영은 build token 등록, 실제 기기에서 네이티브 크래시 내용과 스위치 확인, 새 배포 후 테스트 오류 수신 및 원본 프레임 확인 순서입니다. 앱 배포·스토어 제출·Git push는 별도 승인 후 진행합니다.
 
 공식 문서: [React](https://docs.sentry.io/platforms/javascript/guides/react/), [Expo](https://docs.sentry.io/platforms/react-native/guides/expo/), [Vite 소스맵](https://docs.sentry.io/platforms/javascript/guides/react/sourcemaps/uploading/vite/).
 

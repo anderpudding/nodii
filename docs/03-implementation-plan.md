@@ -959,6 +959,9 @@
 - [x] macOS React 및 iOS Expo 앱의 오류·추적·구조화 로그·마스킹된 Replay 초기화 연결.
 - [x] 실제 양 앱 테스트 오류 수신 및 원본 TSX 프레임 확인, 데스크톱 운영 소스맵 업로드·새 오류 복원 확인.
 - [x] 배포용 공개 DSN·환경·릴리스 및 소스맵 설정 준비, 사용자 결정으로 배포 보류.
-- [ ] GitHub/EAS build token 등록, iOS 운영 Hermes/dSYM 검증, 실기기 Replay 마스킹 확인.
+- [x] 오류·크래시만 보내도록 축소: Replay·추적·로그·세션·breadcrumb 끄기, UUID 가리기, 설정 스위치, 개인정보처리방침 초안.
+- [ ] iOS 운영 Hermes/dSYM 검증, TestFlight에서 네이티브 크래시 내용과 스위치 끄기 확인.
+- [x] 개인정보처리방침 시행일 입력(2027-01-01), GitHub/EAS build token 등록.
+- [ ] App Store 개인정보 라벨 수정.
 
 커밋 전 검토에서 모바일 transaction 전체 필터와 인증 키 표기 변형 처리를 보완하고 회귀 검증을 추가했습니다. 상세 변경·검증·운영 반영 절차와 한계는 [Sentry 설정](17-sentry-setup.md)에 기록합니다. 기존 외부 오류 미기록 방침은 이번 Sentry 도입 요청에 따라 마스킹·필터를 거친 보고로 변경했습니다. DB 변경은 없습니다.
