@@ -1,3 +1,5 @@
+import { navigationIntegration } from '../lib/sentry';
+import * as Sentry from '@sentry/react-native';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { useFonts } from 'expo-font';
@@ -7,7 +9,7 @@ import medium from '../assets/fonts/Pretendard-Medium.otf';
 import semiBold from '../assets/fonts/Pretendard-SemiBold.otf';
 import bold from '../assets/fonts/Pretendard-Bold.otf';
 import extraBold from '../assets/fonts/Pretendard-ExtraBold.otf';
-import { Stack } from 'expo-router';
+import { Stack, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -31,14 +33,17 @@ void SplashScreen.preventAutoHideAsync().catch(() => {
 });
 const queryClient = new QueryClient();
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ErrorBoundary>
       <RootContent />
     </ErrorBoundary>
   );
 }
+export default Sentry.wrap(RootLayout);
+
 function RootContent() {
+  const navigationRef = useNavigationContainerRef();
   useLocale();
   const { colors } = useTheme();
   const [themeLoaded, setThemeLoaded] = useState(false);
@@ -59,6 +64,10 @@ function RootContent() {
     'Pretendard-Bold': bold,
     'Pretendard-ExtraBold': extraBold,
   });
+  useEffect(() => {
+    if (fontsLoaded && themeLoaded)
+      navigationIntegration?.registerNavigationContainer(navigationRef);
+  }, [fontsLoaded, themeLoaded, navigationRef]);
   const [fontTimedOut, setFontTimedOut] = useState(false);
   useEffect(() => {
     if (fontsLoaded || fontError) return;
