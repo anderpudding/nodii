@@ -6,7 +6,7 @@ type State = { failed: boolean };
 
 /**
  * 설계서 §11.4: 렌더링 오류가 나도 빈 창으로 남지 않고 다시 시도할 수 있게 한다.
- * 오류 내용에 이메일·토큰이 섞일 수 있어서 componentDidCatch로 콘솔이나 외부에 기록하지 않는다.
+ * 오류 보고는 main.tsx의 React 19 훅과 공통 개인정보 필터를 거친다.
  */
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   override state: State = { failed: false };
