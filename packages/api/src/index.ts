@@ -7,6 +7,7 @@ export * from './app-config';
 export * from './mappers';
 export type { Session } from '@supabase/supabase-js';
 export * from './errors';
+export * from './telemetry';
 export * from './query-keys';
 export * from './optimistic';
 export * from './repositories/goals';
