@@ -46,3 +46,4 @@ S2 이후 지시서는 앞 단계 보고(특히 S0의 "안 되는 것과 대안"
 | 2026-12-06 | v3.2 iOS 피드백 | `fix/ios-v3-feedback` | iOS 메뉴(목표·루틴 관리 진입, 고른 지난 날짜에서 가져오기)·시트 배경 흐리기·키보드 위 입력 줄·토스트 밀어 닫기·친구의 빈 목표 숨기기. 요구사항 v2.1(F10~F15), 설계서 v1.6 | 실기기 확인. macOS 가져오기 전환과 `OVERDUE_LOOKBACK_DAYS`·`['overdue']`·`planOverdueMove` 제거 |
 | 2026-12-16 | v3.2 macOS 피드백 | `fix/macos-v3-feedback` | macOS 하루 메뉴의 비활성 이유 문구 삭제, 고른 지난 날짜에서 가져오기(7일 일괄 폐지), 친구의 빈 목표 숨기기, 프로필 탭 하위 화면의 돌아가기 버튼을 창 맨 윗줄로. 요구사항 F16 | 실기기(개발 앱) 확인 |
 | 2026-12-16 | 정리 | `fix/macos-v3-feedback` | 7일 가져오기 코드 삭제: `planOverdueMove`·`overdueRange`·`OVERDUE_LOOKBACK_DAYS`(core), `listOverdue`·`useOverdueTodos`·`useImportOverdue`·`['overdue']` 캐시(api·두 앱) | — |
+| 2026-12-31 | macOS 리뷰 수정 | `fix/desktop-p2-polish` · PR #94 | 메뉴 항목에 마우스가 올라가 있어도 키보드 포커스 링 유지(DESIGN.md §7) | 실제 macOS 앱에서 혼합 입력 확인 |

@@ -1043,7 +1043,7 @@ button.goal-chip:disabled {
 .todo-menu-item:focus-visible {
   outline-offset: -2px;
 }
-.todo-menu-item:hover {
+.todo-menu-item:hover:not(:focus-visible) {
   outline: none;
 }
 .todo-menu-item[data-disabled] {
