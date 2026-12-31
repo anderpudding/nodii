@@ -361,7 +361,7 @@ export function DayMenu({
           </p>
           <div className="routine-actions">
             <Button
-              variant="ghost"
+              variant="outline"
               data-initial-focus
               onClick={() => {
                 setConfirm(false);

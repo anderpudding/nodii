@@ -211,6 +211,11 @@ export function ProfileSearch({
         </p>
       ) : result.ready && result.isError ? (
         <Retry retry={() => void result.refetch()} />
+      ) : result.ready && result.isPending ? (
+        <p className="social-hint" role="status">
+          <span className="social-spinner" />
+          {t('social.search.loading')}
+        </p>
       ) : result.data?.length ? (
         <PeopleRows {...props} people={result.data} size={44} />
       ) : (

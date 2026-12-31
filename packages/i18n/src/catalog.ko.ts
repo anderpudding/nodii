@@ -630,6 +630,7 @@ export const ko = {
   'social.follow.unavailable': '지금은 팔로우할 수 없어요',
   'social.search.placeholder': '이름이나 ID로 찾기',
   'social.search.hint': 'ID가 정확히 맞는 사람이 먼저 나와요',
+  'social.search.loading': '찾고 있어요',
   'social.search.empty': '찾는 사람이 없어요',
   'social.search.offline': '연결되면 찾을 수 있어요',
   'social.lists.label': '팔로우 목록',

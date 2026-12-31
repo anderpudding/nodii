@@ -398,8 +398,11 @@ h2 {
   width: 100%;
   justify-content: flex-start;
 }
+.day-panel {
+  --day-inline: 48px;
+}
 .day-content {
-  padding: 26px 48px;
+  padding: 26px var(--day-inline);
 }
 .day-content > .supporting {
   margin-top: 8px;
@@ -437,8 +440,8 @@ h2 {
   .app-shell {
     grid-template-columns: 380px minmax(0, 1fr);
   }
-  .day-content {
-    padding: 26px;
+  .day-panel {
+    --day-inline: 26px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -635,8 +638,8 @@ button.goal-chip:disabled {
 }
 .dark .todo-menu {
   box-shadow:
-    0 16px 40px rgba(17, 19, 24, 0.16),
-    0 0 0 1px rgba(17, 19, 24, 0.05);
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 .todo-menu .button {
   width: 100%;
@@ -691,7 +694,9 @@ button.goal-chip:disabled {
   background: rgba(17, 19, 24, 0.36);
 }
 .dark .goal-sheet {
-  box-shadow: 0 -16px 48px rgba(17, 19, 24, 0.16);
+  box-shadow:
+    0 -16px 48px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 .dark .sheet-backdrop {
   background: rgba(0, 0, 0, 0.55);
@@ -843,7 +848,7 @@ button.goal-chip:disabled {
   background: var(--color-chip);
 }
 .archive-link:hover {
-  background: var(--color-bg);
+  background: var(--color-box);
 }
 .archive-link span {
   color: var(--color-muted);
@@ -1033,8 +1038,13 @@ button.goal-chip:disabled {
 }
 .todo-menu-item[data-highlighted] {
   background: var(--color-box);
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+}
+/* 마우스로 가리킬 때는 채움만, 키보드로 고를 때는 옆 항목에 닿지 않는 안쪽 링을 더한다. */
+.todo-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+.todo-menu-item:hover:not(:focus-visible) {
+  outline: none;
 }
 .todo-menu-item[data-disabled] {
   color: var(--color-muted);
@@ -1062,8 +1072,8 @@ button.goal-chip:disabled {
 }
 .dark .date-popover {
   box-shadow:
-    0 16px 40px rgba(17, 19, 24, 0.16),
-    0 0 0 1px rgba(17, 19, 24, 0.05);
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 .date-popover-heading {
   margin-bottom: 12px;
@@ -1368,7 +1378,8 @@ button.goal-chip:disabled {
   gap: 16px;
   min-height: 58px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--color-line);
+  /* 회색 묶음 안의 줄은 바탕색 틈으로 나눈다. */
+  border-bottom: 1.5px solid var(--color-bg);
 }
 .settings-card-row:last-child {
   border-bottom: 0;
@@ -1377,6 +1388,13 @@ button.goal-chip:disabled {
   display: block;
   font-size: 15px;
   font-weight: 500;
+}
+/* 묶음과 버튼이 같은 회색이면 버튼이 글자처럼 보인다. */
+.settings-card .button-outline {
+  background: var(--color-bg);
+}
+.settings-card .button-outline:hover {
+  background: var(--color-box);
 }
 .settings-value {
   color: var(--color-ink-2);
@@ -1436,7 +1454,6 @@ button.goal-chip:disabled {
 }
 .settings-info-link {
   width: 100%;
-  border: 0;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
@@ -1808,7 +1825,7 @@ body,
   height: 48px;
 }
 
-.calendar-navigation .button:not(:last-child) {
+.calendar-navigation .button-ghost {
   width: 32px;
   min-width: 32px;
   height: 32px;
@@ -1834,7 +1851,9 @@ body,
 }
 
 .dark .routine-modal {
-  box-shadow: 0 24px 64px rgba(17, 19, 24, 0.18);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
 .routine-actions .button {
@@ -1921,13 +1940,6 @@ body,
   outline: 2px solid var(--color-ink);
 }
 
-.goal-edit-screen .goal-destructive {
-  border-top: 0;
-  background: var(--color-chip);
-  padding: 16px;
-  border-radius: 18px;
-}
-
 .goal-edit-screen .goal-editor-actions .button {
   height: 40px;
 }
@@ -1953,7 +1965,7 @@ body,
   height: 44px;
 }
 
-.calendar-navigation .button:not(:last-child),
+.calendar-navigation .button-ghost,
 .day-navigation .button {
   font-size: 20px;
 }
@@ -2103,6 +2115,12 @@ html[lang='en'] .settings-header > [aria-hidden='true'] {
   display: grid;
   gap: 8px;
 }
+.goal-vis legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
 .goal-vis-choices {
   display: flex;
   gap: 4px;
@@ -2140,15 +2158,27 @@ html[lang='en'] .settings-header > [aria-hidden='true'] {
 .day-header.day-header-compact {
   justify-content: flex-end;
 }
+.day-header-compact .button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px var(--color-line-2);
+}
 .app-shell-v3 .day-panel > .app-toolbar {
   min-height: 0;
 }
-.app-shell-v3 .app-toolbar:has([role='status']:empty) {
-  display: none;
-}
-@media (max-width: 759px) {
-  .app-shell-v3 .app-toolbar:has(.narrow-settings) {
-    display: flex;
+/* 넓은 창에서는 연결 표시를 하루 메뉴 버튼 왼쪽에 띄워, 나타나도 목록이 밀리지 않는다 (SYNC-04). */
+@media (min-width: 760px) {
+  .app-shell-v3 .day-panel {
+    position: relative;
+  }
+  .app-shell-v3 .day-panel > .app-toolbar {
+    position: absolute;
+    z-index: 1;
+    top: 26px;
+    right: calc(var(--day-inline) + 36px + 12px);
+    height: 36px;
+    padding: 0;
   }
 }
 

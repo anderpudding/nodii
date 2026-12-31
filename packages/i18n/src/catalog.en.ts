@@ -658,6 +658,7 @@ export const en: Record<MessageKey, string> & Partial<Record<PluralKey, string>>
   'social.follow.unavailable': 'You can’t follow this person right now',
   'social.search.placeholder': 'Search by name or ID',
   'social.search.hint': 'Exact ID matches appear first',
+  'social.search.loading': 'Searching…',
   'social.search.empty': 'No people found',
   'social.search.offline': 'Connect to search for people',
   'social.lists.label': 'Follow lists',

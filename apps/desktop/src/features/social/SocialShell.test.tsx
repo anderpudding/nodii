@@ -124,6 +124,7 @@ it('checks six ID states and enables creation only for a valid nickname and avai
   expect(screen.getByText('ID는 3~20자로 써 주세요')).toBeTruthy();
   // 아직 쓰지 않은 칸은 오류로 표시하지 않는다.
   expect(id.getAttribute('aria-invalid')).toBe('false');
+  expect(screen.getByText('ID는 3~20자로 써 주세요').className).not.toContain('social-error');
   act(() => onlineManager.setOnline(false));
   await user.type(id, 'good');
   expect(await screen.findByText('연결되면 확인할게요')).toBeTruthy();
@@ -318,7 +319,9 @@ it('debounces search, shows empty results, and restores a failed optimistic foll
   expect(search).not.toHaveBeenCalled();
   await user.type(input, 'x');
   expect(search).not.toHaveBeenCalled();
+  expect(await screen.findByText('찾고 있어요')).toBeTruthy();
   expect(await screen.findByText('찾는 사람이 없어요')).toBeTruthy();
+  expect(screen.queryByText('찾고 있어요')).toBeNull();
   await user.clear(input);
   await user.type(input, '@Friend');
   await user.click(await screen.findByRole('button', { name: '맞팔로우' }));
