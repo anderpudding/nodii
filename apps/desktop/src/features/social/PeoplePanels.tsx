@@ -246,7 +246,7 @@ export function FollowListPanel({
     <section className="social-people-panel">
       <div className="social-list-heading">
         <h1>{t(`social.${kind}`)}</h1>
-        <div className="social-list-segment" role="group" aria-label={t('tabs.profile')}>
+        <div className="social-list-segment" role="group" aria-label={t('social.lists.label')}>
           {followLists.map((name) => (
             <Button
               key={name}

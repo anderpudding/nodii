@@ -14,6 +14,7 @@ export function InputOTP({
       containerClassName={cn(
         'otp-container',
         disabled && 'otp-container-disabled',
+        props['aria-invalid'] && 'otp-container-invalid',
         containerClassName,
       )}
       className={className}
@@ -28,7 +29,7 @@ export function InputOTPSlot({ index }: { index: number }) {
   const context = useContext(OTPInputContext);
   const slot = context.slots[index];
   return (
-    <div aria-hidden="true" className="otp-slot">
+    <div aria-hidden="true" className="otp-slot" data-active={slot?.isActive || undefined}>
       {slot?.char ?? (slot?.hasFakeCaret ? '│' : '')}
     </div>
   );

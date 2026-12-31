@@ -179,15 +179,51 @@ h2 {
   border: 0;
   border-radius: 14px;
   background: var(--color-chip);
-  transition: box-shadow 0.15s ease-out;
 }
 .input::placeholder {
   color: var(--color-muted);
 }
-.input:hover {
+/*
+ * 입력 중에는 할 일 추가 줄처럼 글자 아래에 밑줄을 긋는다. 키보드 포커스 표시이기도 하다 (DESIGN.md §7).
+ * 둥근 모서리를 따라 휘지 않도록 그림자 대신 배경으로 그린다. 오류인 칸은 밑줄이 빨갛다.
+ */
+.input:focus,
+.input[aria-invalid='true'],
+.social-input:focus-within,
+.social-input[data-invalid],
+.otp-slot[data-active],
+.otp-container-invalid .otp-slot {
+  background-image: linear-gradient(var(--input-line), var(--input-line));
+  background-origin: content-box;
+  background-position: center bottom 6px;
+  background-size: var(--input-line-width, 100%) 2px;
+  background-repeat: no-repeat;
 }
-.input[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--color-danger);
+:root {
+  --input-line: var(--color-ink);
+}
+.otp-slot {
+  --input-line-width: 20px;
+}
+.input[aria-invalid='true'],
+.social-input[data-invalid],
+.otp-container-invalid {
+  --input-line: var(--color-danger);
+}
+/* 오류인 칸에 입력하는 동안에만 테두리를 한 번 반짝인다. */
+.input[aria-invalid='true']:focus,
+.social-input[data-invalid]:focus-within,
+.otp-container-invalid:focus-within .otp-slot {
+  animation: input-error-flash 0.4s ease-out;
+}
+@keyframes input-error-flash {
+  from,
+  to {
+    box-shadow: inset 0 0 0 1.5px transparent;
+  }
+  35% {
+    box-shadow: inset 0 0 0 1.5px var(--color-danger);
+  }
 }
 .input:disabled {
   background: var(--color-box);

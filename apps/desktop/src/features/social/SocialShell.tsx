@@ -530,7 +530,7 @@ export function SocialShell({
             <nav
               className="social-tabbar"
               role="tablist"
-              aria-label={t('tabs.profile')}
+              aria-label={t('tabs.label')}
               style={{ '--tab-index': Math.max(0, socialTabs.indexOf(active)) } as CSSProperties}
             >
               {/* 선택 표시는 하나만 두고 고른 탭으로 미끄러지게 한다(index.css --ease-spring). */}

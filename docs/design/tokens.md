@@ -80,6 +80,7 @@
 | 체크 표시 등장 | 0.28s `cubic-bezier(0.2, 0.9, 0.3, 1.35)` |
 | 메뉴 열림 | 0.14s ease-out, 위로 4px |
 | 토스트 | 0.24s `cubic-bezier(0.16, 1, 0.3, 1)`, 아래서 10px |
+| 오류 입력칸 테두리 반짝임(데스크톱) | 0.4s ease-out, 1.5px `danger`, 한 번 |
 | 모바일 누름 | 0.12s, 투명도 0.55 |
 
 `@media (prefers-reduced-motion: reduce)`에서 모두 끕니다.
