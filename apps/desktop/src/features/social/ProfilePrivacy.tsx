@@ -32,7 +32,7 @@ export function ProfilePrivacy({
   const blocked = useBlockedProfiles(client, social.profile.userId);
   return (
     <section className="settings-group" aria-labelledby="social-privacy-title">
-      <h3 id="social-privacy-title">{t('settings.privacy')}</h3>
+      <h3 id="social-privacy-title">{t('settings.privacy.title')}</h3>
       <div className="settings-card">
         <button
           type="button"

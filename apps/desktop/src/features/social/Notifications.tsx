@@ -88,7 +88,7 @@ export function Notifications({
           className="notification-filters"
           ref={filters}
           role="tablist"
-          aria-label={t('social.notifications.filter.all')}
+          aria-label={t('social.notifications.filterLabel')}
         >
           {NOTIFICATION_FILTERS.map((filter, index) => (
             <button
