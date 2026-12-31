@@ -36,9 +36,16 @@ function isHandleError(status: ReturnType<typeof useHandleAvailability>) {
   return !!status && status !== 'ok' && status !== 'checking' && status !== 'offline';
 }
 
-function HandleHint({ status }: { status: ReturnType<typeof useHandleAvailability> }) {
+function HandleHint({
+  status,
+  empty,
+}: {
+  status: ReturnType<typeof useHandleAvailability>;
+  empty: boolean;
+}) {
   if (!status) return null;
-  const neutral = status === 'checking' || status === 'offline';
+  // 아직 쓰지 않았으면 오류가 아니라 규칙 안내로 보여 준다.
+  const neutral = empty || status === 'checking' || status === 'offline';
   return (
     <p
       role="status"
@@ -186,7 +193,7 @@ export function ProfileSetup({ client, userId }: { client: NodiiClient; userId: 
           setFailure(undefined);
         }}
       />
-      <HandleHint status={hint} />
+      <HandleHint status={hint} empty={!handle} />
       <p className="social-setup-agreement">
         {beforeTerms}
         <a
@@ -304,7 +311,7 @@ export function ProfileFieldEditor({
                 {t('social.handle.cooldown', { days: locked || 30 })}
               </p>
             ) : (
-              <HandleHint status={handleStatus} />
+              <HandleHint status={handleStatus} empty={!raw} />
             )}
             <p className="social-note">{t('social.handle.changeHelp', { handle: original })}</p>
           </>
