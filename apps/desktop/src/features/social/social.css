@@ -619,7 +619,17 @@
   border-radius: 14px;
 }
 .social-counts > button + button {
-  box-shadow: -1px 0 var(--color-line);
+  position: relative;
+}
+.social-counts > button + button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 1px;
+  height: 32px;
+  translate: -50% -50%;
+  background: var(--color-line);
 }
 .social-counts > button:is(:hover, [aria-pressed='true']) {
   background: var(--color-chip);
@@ -728,6 +738,9 @@ button.social-person-link:hover {
 }
 .social-dialog-actions {
   justify-content: flex-end;
+}
+.social-dialog-actions .button {
+  height: 40px;
 }
 .social-report-switch {
   justify-content: space-between;

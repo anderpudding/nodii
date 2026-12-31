@@ -83,7 +83,7 @@ export function RoutineStopDialog({
               : t('routine.endDescription')}
         </p>
         <div className="routine-actions">
-          <Button ref={cancel} data-initial-focus variant="ghost" onClick={onClose}>
+          <Button ref={cancel} data-initial-focus variant="outline" onClick={onClose}>
             {t('mobile.add.cancel')}
           </Button>
           {!confirmDelete && (
