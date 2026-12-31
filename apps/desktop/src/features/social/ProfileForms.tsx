@@ -31,6 +31,11 @@ export function cooldownDays(profile: SocialProfile) {
   return end ? Math.ceil((end - now) / 86_400_000) : 0;
 }
 
+/** 확인 중이거나 연결이 끊긴 것은 입력한 사람의 오류가 아니다. */
+function isHandleError(status: ReturnType<typeof useHandleAvailability>) {
+  return !!status && status !== 'ok' && status !== 'checking' && status !== 'offline';
+}
+
 function HandleHint({ status }: { status: ReturnType<typeof useHandleAvailability> }) {
   if (!status) return null;
   const neutral = status === 'checking' || status === 'offline';
@@ -54,18 +59,22 @@ function Field({
   value,
   onChange,
   disabled,
+  invalid = false,
   labeled = false,
 }: {
   field: ProfileField;
   value: string;
   onChange(value: string): void;
   disabled?: boolean;
+  invalid?: boolean;
   labeled?: boolean;
 }) {
+  // 아직 쓰지 않은 칸은 오류로 표시하지 않는다.
+  const showInvalid = invalid && value !== '';
   return (
     <label className="social-field">
       {labeled && <span>{t(`social.${field}`)}</span>}
-      <span className="social-input">
+      <span className="social-input" data-invalid={showInvalid || undefined}>
         {field === 'handle' && <span aria-hidden="true">@</span>}
         {field === 'bio' ? (
           <textarea
@@ -74,6 +83,7 @@ function Field({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
+            aria-invalid={showInvalid}
           />
         ) : (
           <input
@@ -85,6 +95,7 @@ function Field({
               onChange(field === 'handle' ? e.target.value.toLowerCase() : e.target.value)
             }
             disabled={disabled}
+            aria-invalid={showInvalid}
           />
         )}
       </span>
@@ -146,6 +157,7 @@ export function ProfileSetup({ client, userId }: { client: NodiiClient; userId: 
         field="nickname"
         value={nickname}
         labeled
+        invalid={failure === 'banned' || moderation === 'banned' || moderation === 'reserved'}
         disabled={create.isPending}
         onChange={(value) => {
           setNickname(value);
@@ -167,6 +179,7 @@ export function ProfileSetup({ client, userId }: { client: NodiiClient; userId: 
         field="handle"
         value={handle}
         labeled
+        invalid={isHandleError(hint)}
         disabled={create.isPending}
         onChange={(value) => {
           setHandle(value);
@@ -226,6 +239,17 @@ export function ProfileFieldEditor({
     field === 'nickname',
     field !== 'handle' && validation.valid && original !== validation.value,
   );
+  const handleStatus =
+    failure === 'taken'
+      ? 'taken'
+      : failure === 'handle_held' || failure === 'reserved' || failure === 'banned'
+        ? 'unavailable'
+        : status;
+  const textError =
+    failure === 'banned' ||
+    failure === 'reserved' ||
+    moderation === 'banned' ||
+    moderation === 'reserved';
   const value = field === 'handle' ? parsed.value : validation.value;
   const valid =
     value !== original &&
@@ -271,6 +295,7 @@ export function ProfileFieldEditor({
             setFailure(undefined);
           }}
           disabled={!!locked || change.isPending}
+          invalid={field === 'handle' ? isHandleError(handleStatus) : textError}
         />
         {field === 'handle' ? (
           <>
@@ -279,15 +304,7 @@ export function ProfileFieldEditor({
                 {t('social.handle.cooldown', { days: locked || 30 })}
               </p>
             ) : (
-              <HandleHint
-                status={
-                  failure === 'taken'
-                    ? 'taken'
-                    : failure === 'handle_held' || failure === 'reserved' || failure === 'banned'
-                      ? 'unavailable'
-                      : status
-                }
-              />
+              <HandleHint status={handleStatus} />
             )}
             <p className="social-note">{t('social.handle.changeHelp', { handle: original })}</p>
           </>

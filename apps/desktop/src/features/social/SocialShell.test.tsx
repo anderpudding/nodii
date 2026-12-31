@@ -122,16 +122,20 @@ it('checks six ID states and enables creation only for a valid nickname and avai
   fireEvent.click(terms);
   expect(open).toHaveBeenCalledWith(expectedUrl, '_blank', 'noopener,noreferrer');
   expect(screen.getByText('ID는 3~20자로 써 주세요')).toBeTruthy();
+  // 아직 쓰지 않은 칸은 오류로 표시하지 않는다.
+  expect(id.getAttribute('aria-invalid')).toBe('false');
   act(() => onlineManager.setOnline(false));
   await user.type(id, 'good');
   expect(await screen.findByText('연결되면 확인할게요')).toBeTruthy();
   act(() => onlineManager.setOnline(true));
   expect(await screen.findByText('사용할 수 있어요')).toBeTruthy();
+  expect(id.getAttribute('aria-invalid')).toBe('false');
   expect((start as HTMLButtonElement).disabled).toBe(true);
   await user.clear(id);
   await user.type(id, 'reader');
   expect(screen.getByText('확인하고 있어요')).toBeTruthy();
   expect(await screen.findByText('이미 쓰고 있어요')).toBeTruthy();
+  expect(id.getAttribute('aria-invalid')).toBe('true');
   await user.clear(id);
   await user.type(id, 'admin');
   expect(await screen.findByText('지금은 쓸 수 없는 이름이에요')).toBeTruthy();
@@ -154,8 +158,10 @@ it('opens settings, the three visibility choices, and a locked ID editor', async
   );
   const user = userEvent.setup();
   mount(true);
+  expect(screen.getByRole('tablist', { name: '주요 화면' })).toBeTruthy();
   await user.click(screen.getByRole('tab', { name: '프로필' }));
   await user.click(await screen.findByRole('button', { name: '설정' }));
+  expect(screen.getByRole('region', { name: '개인정보' })).toBeTruthy();
   expect(screen.getByRole('switch', { name: 'ID로 검색 허용' }).getAttribute('aria-checked')).toBe(
     'true',
   );
@@ -340,6 +346,7 @@ it('removes a follower from the list after confirmation', async () => {
   const user = userEvent.setup();
   await user.click(screen.getByRole('tab', { name: '프로필' }));
   await user.click(await screen.findByRole('button', { name: '팔로워 1' }));
+  expect(await screen.findByRole('group', { name: '팔로우 목록' })).toBeTruthy();
   await user.click(await screen.findByRole('button', { name: '팔로워에서 내보내기' }));
   await user.click(await screen.findByRole('menuitem', { name: '팔로워에서 내보내기' }));
   const confirm = screen.getByRole('alertdialog', { name: 'Friend님을 팔로워에서 내보낼까요?' });
@@ -525,6 +532,7 @@ it('filters notification kinds, expands the current completions, and opens a rea
   await user.click(screen.getByRole('tab', { name: '알림' }));
   expect(await screen.findByRole('button', { name: '맞팔로우' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: '이전' })).toBeTruthy();
+  expect(screen.getByRole('tablist', { name: '알림 종류' })).toBeTruthy();
   await user.click(screen.getByRole('tab', { name: '친구 완료' }));
   expect(screen.queryByRole('button', { name: '맞팔로우' })).toBeNull();
   await user.click(screen.getByRole('button', { name: '끝낸 항목 펼치기' }));

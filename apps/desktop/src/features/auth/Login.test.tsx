@@ -53,6 +53,10 @@ describe('이메일 OTP 로그인 (AUTH-01/07)', () => {
       true,
     );
     await user.click(screen.getByLabelText('6자리 인증 코드'));
+    // 투명한 입력 대신 지금 채울 칸에 포커스 테두리를 그린다.
+    await waitFor(() =>
+      expect(document.querySelectorAll('.otp-slot[data-active]')).toHaveLength(1),
+    );
     await user.paste('123456');
     await waitFor(() => expect(verify).toHaveBeenCalledOnce());
     expect(verify).toHaveBeenCalledWith(
@@ -103,6 +107,22 @@ describe('이메일 OTP 로그인 (AUTH-01/07)', () => {
     await user.paste('000000');
     expect((await screen.findByRole('alert')).textContent).toBe(message);
     expect((screen.getByLabelText('6자리 인증 코드') as HTMLInputElement).value).toBe('');
+  });
+  it('코드가 틀리면 여섯 칸을 오류로 표시하고 다시 입력할 수 있게 포커스를 둔다', async () => {
+    server.use(
+      http.post(`${baseUrl}/auth/v1/otp`, () => HttpResponse.json({})),
+      http.post(`${baseUrl}/auth/v1/verify`, () =>
+        HttpResponse.json({ code: 'otp_expired', msg: 'expired' }, { status: 403 }),
+      ),
+    );
+    const { user } = setup();
+    await receiveCode(user);
+    const code = screen.getByLabelText('6자리 인증 코드');
+    await user.click(code);
+    await user.paste('123456');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(document.querySelector('.otp-container-invalid')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(code));
   });
   it('형식이 잘못된 이메일은 전송하지 않고 안내한다', async () => {
     const { user } = setup();
