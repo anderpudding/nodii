@@ -35,7 +35,12 @@ export function Sheet({
       return;
     }
     setClosing(true);
-    setTimeout(onClose, closeDuration);
+    setTimeout(() => {
+      onClose();
+      // 같은 시트가 내용만 바꾸거나(편집 → 목록) 닫기를 거절하면 계속 남는다.
+      // 닫힘 표시를 풀지 않으면 투명한 배경이 앱 전체의 클릭을 막는다.
+      setClosing(false);
+    }, closeDuration);
   };
   const close = useRef(requestClose);
   useEffect(() => {
