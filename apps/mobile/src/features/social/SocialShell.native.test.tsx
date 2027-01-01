@@ -831,7 +831,8 @@ it.each([false, true])(
       await act(async () => rejectRequest(new Error('network')));
       expect(await screen.findByText('저장하지 못했어요 · 다시 시도')).toBeTruthy();
       expect(input.props.value).toBe('New name');
-      expect(screen.getByRole('button', { name: '완료' })).toBeEnabled();
+      // 토스트는 바로 뜨지만 저장 중 상태는 Query 알림(setTimeout)으로 한 박자 늦게 풀린다.
+      await waitFor(() => expect(screen.getByRole('button', { name: '완료' })).toBeEnabled());
     } finally {
       await act(async () => rejectRequest(new Error('cleanup')));
       act(() => Dimensions.set({ window: original, screen: screenSize }));
