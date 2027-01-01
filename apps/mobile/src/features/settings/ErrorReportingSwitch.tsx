@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { t } from '@nodii/i18n';
 import { saveErrorReporting, useErrorReporting } from '../../../lib/error-reporting';
-import { useTheme } from '../../../lib/theme';
+import { metrics as m, useTheme } from '../../../lib/theme';
 import { useToast } from '../../components/Toast';
 import { ProfileSwitch } from '../social/ProfilePrivacy';
 import { settingsStyles as s } from './styles';
@@ -25,7 +25,11 @@ export function ErrorReportingSwitch() {
           .catch(() => toast(() => t('settings.errorReports.saveFailed')))
           .finally(() => setSaving(false));
       }}
-      style={[s.row, s.horizontal, { borderBottomColor: colors.line }]}
+      style={({ pressed }) => [
+        s.row,
+        s.horizontal,
+        { borderBottomColor: colors.line, opacity: pressed ? m.pressedOpacity : 1 },
+      ]}
     >
       <View style={{ flex: 1 }}>
         <Text style={[s.body, { color: colors.ink }]}>{t('settings.errorReports')}</Text>

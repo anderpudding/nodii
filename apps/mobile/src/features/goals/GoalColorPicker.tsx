@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { AccessibilityInfo, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { routineStyles as s } from '../routines/styles';
 
 const rainbow = ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'];
@@ -161,21 +162,20 @@ export function GoalColorPicker({
             backgroundColor: color,
           }}
         />
-        <TextInput
+        <FieldInput
           accessibilityLabel={t('goal.hex')}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={7}
+          invalid={!normalizeHex(hex)}
+          containerStyle={{ flex: 1 }}
           value={hex}
           onChangeText={(value) => {
             setHex(value);
             const normalized = normalizeHex(value);
             if (normalized) setHsv(hexToHsv(normalized));
           }}
-          style={[
-            s.input,
-            { flex: 1, backgroundColor: colors.chip, color: colors.ink, borderColor: colors.line },
-          ]}
+          style={[s.input, { backgroundColor: colors.chip, color: colors.ink }]}
         />
       </View>
       {!normalizeHex(hex) && (

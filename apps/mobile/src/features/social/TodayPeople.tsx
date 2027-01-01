@@ -7,7 +7,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   avatarUrl,
   relationshipErrorKey,
@@ -22,6 +22,7 @@ import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
 import { haptics } from '../../../lib/haptics';
 import { springPhysics, springs } from '../../../lib/motion';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { ToastPortal, useToast } from '../../components/Toast';
 import { droppedRowIndex } from '../../components/gestures/swipe';
 import { Avatar, ProfileNav, profileStyles as s } from './Primitives';
@@ -186,12 +187,13 @@ function PersonRow({
         accessibilityState={{ checked: person.showOnToday, disabled: pending }}
         disabled={pending}
         onPress={onToggle}
-        style={{
+        style={({ pressed }) => ({
           minHeight: m.height.touch,
           minWidth: m.height.touch,
           justifyContent: 'center',
           alignItems: 'center',
-        }}
+          opacity: pressed ? m.pressedOpacity : 1,
+        })}
       >
         <ProfileSwitch checked={person.showOnToday} />
       </Pressable>
@@ -283,7 +285,7 @@ export function TodayPeople({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.page, { gap: m.space.sm }]}
       >
-        <TextInput
+        <FieldInput
           accessibilityLabel={t('social.today.search')}
           placeholder={t('social.today.search')}
           placeholderTextColor={colors.muted}
@@ -291,6 +293,7 @@ export function TodayPeople({
           onChangeText={setSearch}
           autoCapitalize="none"
           autoCorrect={false}
+          inset={m.space.md}
           style={[
             s.body,
             {

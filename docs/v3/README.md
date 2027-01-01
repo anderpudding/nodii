@@ -47,3 +47,4 @@ S2 이후 지시서는 앞 단계 보고(특히 S0의 "안 되는 것과 대안"
 | 2026-12-16 | v3.2 macOS 피드백 | `fix/macos-v3-feedback` | macOS 하루 메뉴의 비활성 이유 문구 삭제, 고른 지난 날짜에서 가져오기(7일 일괄 폐지), 친구의 빈 목표 숨기기, 프로필 탭 하위 화면의 돌아가기 버튼을 창 맨 윗줄로. 요구사항 F16 | 실기기(개발 앱) 확인 |
 | 2026-12-16 | 정리 | `fix/macos-v3-feedback` | 7일 가져오기 코드 삭제: `planOverdueMove`·`overdueRange`·`OVERDUE_LOOKBACK_DAYS`(core), `listOverdue`·`useOverdueTodos`·`useImportOverdue`·`['overdue']` 캐시(api·두 앱) | — |
 | 2026-12-31 | macOS 리뷰 수정 | `fix/desktop-p2-polish` · PR #94 | 메뉴 항목에 마우스가 올라가 있어도 키보드 포커스 링 유지(DESIGN.md §7) | 실제 macOS 앱에서 혼합 입력 확인 |
+| 2026-12-31 | iOS 디자인 점검 P1 | `fix/mobile-p1-polish` | 입력칸 입력 중 표시를 두 앱 모두 2px 밑줄로 통일(일반 칸 `ink`, 할 일 칸 목표 색), 알림 필터·알림 줄의 누르는 영역 44pt, 설정 "개인정보" 제목, 큰 글자의 W/M, 빠진 누름 피드백. 떠 있는 탭바와 흰 스위치 손잡이를 디자인 문서에 반영 | `docs/16-v3-social-plan.md` D20의 "유리 없는 고정 탭바" 문구 갱신 |

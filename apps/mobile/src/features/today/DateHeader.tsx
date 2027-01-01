@@ -59,7 +59,11 @@ export function CalendarViewSwitch({ expanded, onExpanded }: CalendarViewProps) 
           }}
           style={({ pressed }) => [s.option, { opacity: pressed ? m.pressedOpacity : 1 }]}
         >
-          <Text style={[s.letter, { color: expanded === option ? colors.bg : colors.ink2 }]}>
+          {/* 선택 동그라미와 칸 너비가 고정이라 글자가 그 안에 머무는 만큼만 키운다. */}
+          <Text
+            maxFontSizeMultiplier={1.4}
+            style={[s.letter, { color: expanded === option ? colors.bg : colors.ink2 }]}
+          >
             {option ? 'M' : 'W'}
           </Text>
         </Pressable>
@@ -80,7 +84,7 @@ export function SocialDateHeader({
   return (
     <View testID="today-top" style={s.row}>
       <Pressable
-        style={s.month}
+        style={({ pressed }) => [s.month, { opacity: pressed ? m.pressedOpacity : 1 }]}
         accessibilityRole="button"
         accessibilityLabel={t('calendar.monthToday', { month: monthLabel })}
         onPress={onToday}

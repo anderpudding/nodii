@@ -119,12 +119,13 @@ function MyProfile({
               })}
               accessibilityRole="button"
               onPress={() => onList(key)}
-              style={{
+              style={({ pressed }) => ({
                 flex: 1,
                 alignItems: 'center',
                 borderLeftColor: colors.line,
                 borderLeftWidth: index ? m.border : 0,
-              }}
+                opacity: pressed ? m.pressedOpacity : 1,
+              })}
             >
               <Text style={[s.heading, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
                 {counts?.[key] ?? '–'}

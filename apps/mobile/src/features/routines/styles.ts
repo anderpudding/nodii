@@ -22,7 +22,6 @@ export const routineStyles = StyleSheet.create({
     fontFamily: m.fontFamily,
     fontSize: m.type.body,
     padding: m.space.lg,
-    borderWidth: 1.5,
     borderRadius: m.radius.field,
   },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: m.space.sm },

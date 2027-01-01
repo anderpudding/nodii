@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   avatarUrl,
   followLists,
@@ -20,6 +20,7 @@ import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { SwipeableRow, SwipeRows } from '../../components/gestures/SwipeableRow';
 import { useToast } from '../../components/Toast';
 import { RoutineOption } from '../routines/RoutineOption';
@@ -191,15 +192,16 @@ export function ProfileSearch({
   return (
     <>
       <View style={[s.row, { paddingHorizontal: m.space.lg }]}>
-        <TextInput
+        <FieldInput
           accessibilityLabel={t('social.search.placeholder')}
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
+          inset={m.space.md}
+          containerStyle={s.fill}
           style={[
             s.body,
-            s.fill,
             {
               backgroundColor: colors.chip,
               color: colors.ink,

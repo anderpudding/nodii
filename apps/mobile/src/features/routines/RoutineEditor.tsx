@@ -1,7 +1,7 @@
 import { SheetHeader } from '../../components/SheetHeader';
 import { useOnline } from '../../../lib/connectivity';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Text, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -28,6 +28,7 @@ import { t, weekdayName } from '@nodii/i18n';
 import { useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { useToast } from '../../components/Toast';
 import { DatePickSheet } from '../today/DatePickSheet';
 import { mergeWeekTodos, weekRange } from '../today/model';
@@ -288,8 +289,9 @@ export function RoutineEditor({
           {!online && (
             <Text style={[s.supporting, { color: colors.muted }]}>{t('sync.writeDisabled')}</Text>
           )}
-          <TextInput
+          <FieldInput
             accessibilityLabel={t('routine.title')}
+            invalid={!validation.title && draft.title.length > 0}
             value={draft.title}
             editable={!blocked}
             onChangeText={(title) => setDraft((value) => ({ ...value, title }))}

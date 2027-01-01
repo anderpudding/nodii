@@ -27,6 +27,7 @@ import { t } from '@nodii/i18n';
 import { termsUrl } from '../../../lib/links';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { Button } from '../../components/Button';
+import { FieldUnderline } from '../../components/FieldInput';
 import { useToast } from '../../components/Toast';
 import { Avatar, ProfileNav, SocialIcon, profileStyles as s } from './Primitives';
 
@@ -40,7 +41,11 @@ export function cooldownDays(profile: SocialProfile) {
   return end ? Math.ceil((end - now) / 86_400_000) : 0;
 }
 
-function Hint({ status }: { status: ReturnType<typeof useHandleAvailability> }) {
+type HandleStatus = ReturnType<typeof useHandleAvailability>;
+const isHandleError = (status: HandleStatus) =>
+  !!status && status !== 'ok' && status !== 'checking' && status !== 'offline';
+
+function Hint({ status }: { status: HandleStatus }) {
   const { colors } = useTheme();
   if (!status) return null;
   const neutral = status === 'checking' || status === 'offline';
@@ -67,14 +72,19 @@ function Field({
   onChange,
   disabled,
   label = false,
+  invalid = false,
 }: {
   field: ProfileField;
   value: string;
   onChange(value: string): void;
   disabled?: boolean;
   label?: boolean;
+  invalid?: boolean;
 }) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  // 아직 아무것도 쓰지 않은 칸은 오류로 표시하지 않는다 (components.md).
+  const showInvalid = invalid && value !== '';
   return (
     <View style={{ gap: m.space.xs }}>
       {label && <Text style={[s.label, { color: colors.muted }]}>{t(`social.${field}`)}</Text>}
@@ -97,6 +107,9 @@ function Field({
           accessibilityLabel={t(`social.${field}`)}
           accessibilityState={{ disabled }}
           editable={!disabled}
+          selectionColor={colors.ink}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={value}
           autoCapitalize={field === 'handle' ? 'none' : 'sentences'}
           autoCorrect={field !== 'handle'}
@@ -110,8 +123,11 @@ function Field({
               minHeight: field === 'bio' ? m.height.field * 1.5 : m.height.field,
               paddingVertical: m.space.sm,
             },
+            // iOS는 행간이 있으면 한 줄 글자를 아래로 밀어 @와 밑줄에서 어긋난다.
+            field !== 'bio' && { lineHeight: undefined },
           ]}
         />
+        {(focused || showInvalid) && <FieldUnderline invalid={showInvalid} />}
       </View>
     </View>
   );
@@ -192,6 +208,7 @@ export function ProfileSetup({
         <Field
           field="nickname"
           value={nickname}
+          invalid={moderation === 'banned' || moderation === 'reserved' || failure === 'banned'}
           label
           disabled={create.isPending}
           onChange={(text) => {
@@ -210,6 +227,7 @@ export function ProfileSetup({
         <Field
           field="handle"
           value={handle}
+          invalid={isHandleError(hint)}
           label
           disabled={create.isPending}
           onChange={(text) => {
@@ -288,6 +306,17 @@ export function ProfileFieldEditor({
     (field === 'handle'
       ? status === 'ok'
       : validation.valid && moderation !== 'banned' && moderation !== 'reserved');
+  const handleStatus =
+    failure === 'taken'
+      ? 'taken'
+      : failure === 'handle_held' || failure === 'reserved' || failure === 'banned'
+        ? 'unavailable'
+        : status;
+  const textError =
+    failure === 'banned' ||
+    moderation === 'banned' ||
+    failure === 'reserved' ||
+    moderation === 'reserved';
   function save() {
     if (!valid) return;
     change.mutate(
@@ -319,6 +348,7 @@ export function ProfileFieldEditor({
         <Field
           field={field}
           value={raw}
+          invalid={field === 'handle' ? isHandleError(handleStatus) : textError}
           onChange={(text) => {
             setRaw(text);
             setFailure(undefined);
@@ -332,15 +362,7 @@ export function ProfileFieldEditor({
                 {t('social.handle.cooldown', { days: locked || 30 })}
               </Text>
             ) : (
-              <Hint
-                status={
-                  failure === 'taken'
-                    ? 'taken'
-                    : failure === 'handle_held' || failure === 'reserved' || failure === 'banned'
-                      ? 'unavailable'
-                      : status
-                }
-              />
+              <Hint status={handleStatus} />
             )}
             <Text
               style={[
@@ -369,19 +391,15 @@ export function ProfileFieldEditor({
             </Text>
           </View>
         )}
-        {field !== 'handle' &&
-          (failure === 'banned' ||
-            moderation === 'banned' ||
-            failure === 'reserved' ||
-            moderation === 'reserved') && (
-            <Text accessibilityRole="alert" style={[s.support, { color: colors.danger }]}>
-              {t(
-                failure === 'reserved' || moderation === 'reserved'
-                  ? 'social.handle.unavailable'
-                  : 'social.text.banned',
-              )}
-            </Text>
-          )}
+        {field !== 'handle' && textError && (
+          <Text accessibilityRole="alert" style={[s.support, { color: colors.danger }]}>
+            {t(
+              failure === 'reserved' || moderation === 'reserved'
+                ? 'social.handle.unavailable'
+                : 'social.text.banned',
+            )}
+          </Text>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

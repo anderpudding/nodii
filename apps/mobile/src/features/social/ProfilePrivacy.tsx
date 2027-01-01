@@ -38,9 +38,10 @@ export function SearchableSwitch({
           { onError: () => toast(() => t('social.save.failed')) },
         )
       }
-      style={[
+      style={({ pressed }) => [
         s.row,
         {
+          opacity: pressed ? m.pressedOpacity : 1,
           minHeight: m.height.menu,
           padding: m.space.lg,
           borderTopWidth: m.todayRing,
@@ -123,9 +124,10 @@ export function DefaultVisibilityScreen({
                 showPublishNotice(visibility, value, toast);
                 update.mutate(value, { onError: () => toast(() => t('social.save.failed')) });
               }}
-              style={[
+              style={({ pressed }) => [
                 s.row,
                 {
+                  opacity: pressed ? m.pressedOpacity : 1,
                   minHeight: m.height.menu,
                   padding: m.space.md,
                   borderTopWidth: index ? m.todayRing : 0,
