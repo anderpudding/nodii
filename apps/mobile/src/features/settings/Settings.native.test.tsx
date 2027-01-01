@@ -182,3 +182,13 @@ it('오류 보고를 이 기기에서 끄고 저장한다', async () => {
   );
   expect(await AsyncStorage.getItem('nodii.errorReports')).toBe('off');
 });
+
+it('목표 관리와 루틴 관리 줄은 개수 뒤에 다른 줄과 같은 화살표 아이콘을 쓴다 (SET-04)', async () => {
+  await mount();
+  for (const name of ['목표 관리', '루틴 관리']) {
+    const row = within(screen.getByRole('button', { name }));
+    expect(row.getByText('0개')).toBeTruthy();
+    expect(row.UNSAFE_getByProps({ name: 'chevronRight', size: 20 })).toBeTruthy();
+  }
+  expect(screen.queryByText(/›/)).toBeNull();
+});

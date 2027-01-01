@@ -7,6 +7,7 @@ import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { SheetHeader } from '../../components/SheetHeader';
 import { FieldInput } from '../../components/FieldInput';
 import { routineStyles as s } from '../routines/styles';
 
@@ -66,10 +67,13 @@ export function GoalColorPicker({
       keyboard
       onClose={onClose}
       header={
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Button label={t('mobile.add.cancel')} onPress={onClose} quiet secondary />
-          <Text style={[s.label, { color: colors.ink }]}>{t('goal.colorPicker.title')}</Text>
-        </View>
+        <SheetHeader
+          centered
+          title={t('goal.colorPicker.title')}
+          headerStyle={s.header}
+          titleStyle={[s.heading, { color: colors.ink }]}
+          leading={<Button label={t('mobile.add.cancel')} onPress={onClose} quiet secondary />}
+        />
       }
     >
       <View

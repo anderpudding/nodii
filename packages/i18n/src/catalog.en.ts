@@ -87,7 +87,7 @@ export const en: Record<MessageKey, string> & Partial<Record<PluralKey, string>>
   'settings.account': 'Account',
   'settings.view': 'View',
   'settings.management': 'Goals and Routines',
-  'settings.management.count': '{count} ›',
+  'settings.management.count': '{count}',
   'settings.info': 'About',
   'settings.version': 'Version',
   'settings.weekStart': 'Week starts on',

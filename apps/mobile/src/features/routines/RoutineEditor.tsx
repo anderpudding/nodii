@@ -451,7 +451,8 @@ export function RoutineEditor({
             <RoutineOption
               inline
               label={t('routine.start')}
-              description={`${routineDate(draft.startDate)} ›`}
+              chevron
+              description={routineDate(draft.startDate)}
               disabled={blocked}
               onPress={() => {
                 Keyboard.dismiss();
@@ -461,7 +462,8 @@ export function RoutineEditor({
             <RoutineOption
               inline
               label={t('routine.end')}
-              description={`${draft.endDate ? routineDate(draft.endDate) : t('routine.noEnd')} ›`}
+              chevron
+              description={draft.endDate ? routineDate(draft.endDate) : t('routine.noEnd')}
               disabled={blocked}
               onPress={() => {
                 Keyboard.dismiss();

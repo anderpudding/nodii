@@ -30,6 +30,7 @@ import { lightColors, metrics } from '../../../lib/theme';
 import { pressIn } from '../../../lib/press-in.test-util';
 import { SwipeableRow } from '../../components/gestures/SwipeableRow';
 import { Goals } from './Goals';
+import { RoutineList } from '../routines/RoutineList';
 
 jest.mock('../../../../../packages/api/src/repositories/goals', () => ({
   listGoals: jest.fn(),
@@ -40,6 +41,9 @@ jest.mock('../../../../../packages/api/src/repositories/goals', () => ({
   deleteGoal: jest.fn(),
 }));
 jest.mock('../../../../../packages/api/src/settings', () => ({ countAllGoalContents: jest.fn() }));
+jest.mock('../../../../../packages/api/src/repositories/routines', () => ({
+  listRoutines: jest.fn(async () => []),
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-goal' }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
@@ -261,4 +265,59 @@ it('목표 이름은 테두리 없이 입력 중에만 먹색 밑줄을 긋고 �
     pressIn(target);
     expect(StyleSheet.flatten(target.props.style).opacity).toBe(metrics.pressedOpacity);
   }
+});
+
+it('목표 줄과 보관한 목표 줄은 같은 화살표 아이콘을 쓴다 (GOAL-04)', async () => {
+  await mount();
+  for (const name of ['공부, 할 일 42개, 루틴 1개', '보관한 목표'])
+    expect(
+      within(screen.getByRole('button', { name })).UNSAFE_getByProps({
+        name: 'chevronRight',
+        size: 20,
+      }),
+    ).toBeTruthy();
+  expect(screen.queryByText(/›/)).toBeNull();
+});
+
+it('목표 관리와 루틴 관리의 아래 버튼은 안전 영역 바로 위에 놓인다 (MOB-04)', async () => {
+  await mount();
+  const goals = StyleSheet.flatten(screen.getByTestId('bottom-bar').props.style);
+  const screenStyle = StyleSheet.flatten(screen.getByTestId('goals-screen').props.style);
+  expect((screenStyle.paddingBottom ?? 0) + goals.paddingBottom).toBe(34);
+  screen.unmount();
+  render(
+    <QueryClientProvider client={cache}>
+      <ToastProvider>
+        <RoutineList
+          client={client}
+          userId="user"
+          backLabel="설정"
+          date="2026-10-12"
+          today="2026-10-12"
+          weekStart={0}
+          timeZone="UTC"
+          onClose={jest.fn()}
+        />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  await act(async () => {});
+  expect(StyleSheet.flatten(screen.getByTestId('bottom-bar').props.style)).toEqual(goals);
+});
+
+it('색상 선택 제목은 취소 버튼과 관계없이 가운데에 놓인다 (SOC-27)', async () => {
+  await mount(true);
+  fireEvent.press(screen.getByRole('button', { name: '공부, 할 일 42개, 루틴 1개' }));
+  fireEvent.press(screen.getByRole('button', { name: '직접 고르기' }));
+  const sheet = within(screen.getByTestId('goal-color-picker'));
+  const title = sheet.getByRole('header', { name: '색상 선택' });
+  expect(StyleSheet.flatten(title.props.style)).toMatchObject({
+    textAlign: 'center',
+    fontSize: metrics.type.heading,
+  });
+  // 양옆 칸이 같은 비율로 늘어나야 제목이 시트 한가운데에 온다.
+  for (const side of ['sheet-header-leading', 'sheet-header-trailing'])
+    expect(StyleSheet.flatten(sheet.getByTestId(side).props.style)).toMatchObject({
+      flex: 1,
+    });
 });
