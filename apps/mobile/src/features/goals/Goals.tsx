@@ -24,6 +24,8 @@ import { SwipeableRow } from '../../components/gestures/SwipeableRow';
 import { GoalBadge } from '../today/GoalBadge';
 import { splitSwipeActions } from '../today/actions';
 import { RoutineOption } from '../routines/RoutineOption';
+import { SettingsLinkRow } from '../settings/SettingsLinkRow';
+import { SocialIcon } from '../social/Primitives';
 import { settingsStyles as s } from '../settings/styles';
 import { goalActions, droppedGoalIndex, isLastActiveGoal, type GoalAction } from './model';
 import { useGoalActions } from './useGoalActions';
@@ -145,10 +147,9 @@ export function Goals({
         <>
           <Text style={[s.supporting, { color: colors.muted }]}>{t('goal.swipeHelp')}</Text>
           <View style={[s.card, { backgroundColor: colors.chip }]}>
-            <RoutineOption
-              inline
+            <SettingsLinkRow
               label={t('goal.archived.title')}
-              description={t('settings.management.count', { count: archive.length })}
+              value={t('settings.management.count', { count: archive.length })}
               onPress={() => setArchived(true)}
             />
           </View>
@@ -315,7 +316,7 @@ function GoalRow({
             </Text>
           )}
         </View>
-        {!archived && <Text style={{ color: colors.muted }}>›</Text>}
+        {!archived && !stacked && <SocialIcon name="chevronRight" color={colors.muted} size={20} />}
       </Pressable>
       {archived && (
         <Button

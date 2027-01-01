@@ -10,12 +10,15 @@ export function SheetHeader({
   title,
   leading,
   trailing,
+  centered = false,
   headerStyle,
   titleStyle,
 }: {
   title: string;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** 한쪽에만 버튼이 있어도 제목을 시트 한가운데에 둔다. */
+  centered?: boolean;
   headerStyle: StyleProp<ViewStyle>;
   titleStyle: StyleProp<TextStyle>;
 }) {
@@ -27,11 +30,23 @@ export function SheetHeader({
       accessibilityRole="header"
       numberOfLines={getLocale() === 'en' ? 2 : undefined}
       adjustsFontSizeToFit={getLocale() === 'en'}
-      style={stacked ? largeTitle : titleStyle}
+      style={stacked ? largeTitle : centered ? [largeTitle, { flexShrink: 1 }] : titleStyle}
     >
       {title}
     </Text>
   );
+  if (!stacked && centered)
+    return (
+      <View style={headerStyle}>
+        <View testID="sheet-header-leading" style={{ flex: 1, alignItems: 'flex-start' }}>
+          {leading}
+        </View>
+        {heading}
+        <View testID="sheet-header-trailing" style={{ flex: 1, alignItems: 'flex-end' }}>
+          {trailing}
+        </View>
+      </View>
+    );
   if (!stacked)
     return (
       <View style={headerStyle}>

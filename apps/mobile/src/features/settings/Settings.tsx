@@ -139,14 +139,11 @@ export function Settings({
               onPress={social.onVisibility}
             />
             <SearchableSwitch client={client} profile={social.profile} />
-            <RoutineOption inline label={t('social.block.title')} onPress={social.onBlocked}>
-              <Text style={[s.body, { color: colors.ink, flex: 1 }]}>
-                {t('social.block.title')}
-              </Text>
-              <Text style={[s.supporting, { color: colors.muted }]}>
-                {blocked.data && t('social.block.count', { count: blocked.data.length })} ›
-              </Text>
-            </RoutineOption>
+            <SettingsLinkRow
+              label={t('social.block.title')}
+              value={blocked.data ? t('social.block.count', { count: blocked.data.length }) : ''}
+              onPress={social.onBlocked}
+            />
           </>,
         )}
       {group(
@@ -211,18 +208,16 @@ export function Settings({
       {group(
         t('settings.management'),
         <>
-          <RoutineOption
-            inline
+          <SettingsLinkRow
             label={t('goal.manage')}
-            description={t('settings.management.count', {
+            value={t('settings.management.count', {
               count: (goals.data ?? []).filter((goal) => !goal.archivedAt).length,
             })}
             onPress={() => setPage('goals')}
           />
-          <RoutineOption
-            inline
+          <SettingsLinkRow
             label={t('routine.manage')}
-            description={t('settings.management.count', {
+            value={t('settings.management.count', {
               count: (routines.data ?? []).filter(
                 (routine) => !routine.endDate || routine.endDate >= today,
               ).length,

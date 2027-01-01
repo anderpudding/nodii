@@ -5,6 +5,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { metrics as m, useTheme } from '../../lib/theme';
+import { BottomBar, bottomBarHeight } from './BottomBar';
 import { Button } from './Button';
 import { SwipeRows } from './gestures/SwipeableRow';
 import { ToastPortal } from './Toast';
@@ -50,7 +51,7 @@ export function ManagementScreen({
           {
             backgroundColor: colors.bg,
             paddingTop: inline ? 0 : insets.top,
-            paddingBottom: inline ? 0 : Math.max(insets.bottom, m.space.lg),
+            paddingBottom: inline || footer ? 0 : Math.max(insets.bottom, m.space.lg),
           },
         ]}
       >
@@ -66,18 +67,8 @@ export function ManagementScreen({
           </Text>
         </View>
         {swipeRows ? <SwipeRows>{scroll}</SwipeRows> : scroll}
-        {footer && (
-          <View
-            style={[styles.footer, { backgroundColor: colors.bg, borderTopColor: colors.line }]}
-          >
-            {footer}
-          </View>
-        )}
-        <ToastPortal
-          bottom={
-            footer ? m.height.button + m.space.lg * 2 + Math.max(insets.bottom, m.space.lg) : 0
-          }
-        />
+        {footer && <BottomBar inline={inline}>{footer}</BottomBar>}
+        <ToastPortal bottom={footer ? bottomBarHeight(insets.bottom) : 0} />
       </View>
     </>
   );
@@ -120,5 +111,4 @@ const styles = StyleSheet.create({
     paddingBottom: m.space.lg,
     gap: m.space.group,
   },
-  footer: { padding: m.space.lg, borderTopWidth: m.border },
 });

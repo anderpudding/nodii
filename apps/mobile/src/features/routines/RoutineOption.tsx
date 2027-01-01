@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { metrics as m, useTheme } from '../../../lib/theme';
+import { SocialIcon } from '../social/Primitives';
 
 /** MOB-04: 시트 선택지에도 44pt·포커스·선택 상태를 함께 제공한다. */
 export function RoutineOption({
@@ -22,6 +23,7 @@ export function RoutineOption({
   descriptionBelow = false,
   labelColor,
   borderless = false,
+  chevron = false,
 }: {
   label: string;
   description?: string;
@@ -39,6 +41,8 @@ export function RoutineOption({
   descriptionBelow?: boolean;
   labelColor?: string;
   borderless?: boolean;
+  /** 다른 화면이나 시트를 여는 줄의 오른쪽 끝 화살표. */
+  chevron?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -97,6 +101,7 @@ export function RoutineOption({
           style={[
             styles.supporting,
             inline && !descriptionBelow && styles.value,
+            chevron && { marginLeft: 'auto' },
             { color: selected && (filled || segment) ? colors.bg : colors.ink2 },
           ]}
         >
@@ -104,6 +109,7 @@ export function RoutineOption({
         </Text>
       )}
       {children && <View>{children}</View>}
+      {chevron && <SocialIcon name="chevronRight" color={colors.muted} size={20} />}
     </Pressable>
   );
 }

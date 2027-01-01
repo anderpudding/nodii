@@ -1,5 +1,13 @@
 /// <reference types="jest" />
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createRoutine,
@@ -311,4 +319,16 @@ it('English repeat segments and singular intervals use distinct labels', () => {
     cleanup();
     setLocale('ko');
   }
+});
+
+it('시작일과 종료일 줄은 글자 대신 화살표 아이콘을 쓴다 (ROUT-02)', () => {
+  mount();
+  for (const name of ['시작일', '종료일'])
+    expect(
+      within(screen.getByRole('button', { name })).UNSAFE_getByProps({
+        name: 'chevronRight',
+        size: 20,
+      }),
+    ).toBeTruthy();
+  expect(screen.queryByText(/›/)).toBeNull();
 });

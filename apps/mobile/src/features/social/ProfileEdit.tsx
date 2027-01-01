@@ -174,7 +174,7 @@ export function ProfileEdit({
                   </Text>
                 </>
               ) : (
-                <Text style={[s.body, { color: colors.muted }]}>›</Text>
+                <SocialIcon name="chevronRight" size={20} color={colors.muted} />
               )}
             </Pressable>
           ))}

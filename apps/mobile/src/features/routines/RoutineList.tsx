@@ -16,9 +16,11 @@ import {
 import { compareSortKey, type Goal, type ISODate } from '@nodii/core';
 import { getLocale, t } from '@nodii/i18n';
 import { lightColors, metrics as m, useTheme } from '../../../lib/theme';
+import { BottomBar, bottomBarHeight } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
 import { ToastInset, ToastPortal } from '../../components/Toast';
 import { SwipeableRow, SwipeRows } from '../../components/gestures/SwipeableRow';
+import { SocialIcon } from '../social/Primitives';
 import { GoalBadge } from '../today/GoalBadge';
 import {
   routineManagementActions,
@@ -75,7 +77,7 @@ export function RoutineList({
   const ended = ordered.filter((row) => row.endDate !== null && row.endDate < today);
   const failed = routines.isError || goals.isError;
   const loading = routines.isPending || goals.isPending;
-  const barHeight = m.height.button + m.space.lg * 2 + Math.max(insets.bottom, m.space.lg);
+  const barHeight = bottomBarHeight(insets.bottom);
   return (
     <PushPage onClose={onClose}>
       {(back) => (
@@ -104,9 +106,7 @@ export function RoutineList({
               </Text>
             </View>
             <SwipeRows>
-              <ScrollView
-                contentContainerStyle={[styles.content, { paddingBottom: barHeight + m.space.lg }]}
-              >
+              <ScrollView contentContainerStyle={styles.content}>
                 {(loading || failed) && (
                   <Text
                     accessibilityRole={failed ? 'alert' : undefined}
@@ -159,16 +159,7 @@ export function RoutineList({
                 {t('sync.writeDisabled')}
               </Text>
             )}
-            <View
-              style={[
-                styles.bar,
-                {
-                  paddingBottom: Math.max(insets.bottom, m.space.lg),
-                  backgroundColor: colors.bg,
-                  borderTopColor: colors.line,
-                },
-              ]}
-            >
+            <BottomBar>
               <Button
                 label={t('routine.create')}
                 disabled={
@@ -176,7 +167,7 @@ export function RoutineList({
                 }
                 onPress={() => setEditing(null)}
               />
-            </View>
+            </BottomBar>
             {editing !== undefined && (
               <RoutineEditor
                 client={client}
@@ -302,12 +293,7 @@ function ManagementRow({
             <Text style={[styles.rowTitle, { color: colors.ink }]}>{routine.title}</Text>
             <Text style={[styles.supporting, { color: colors.muted }]}>{detail}</Text>
           </View>
-          <Text
-            accessible={false}
-            style={[styles.rowTitle, { color: colors.muted }, stacked && { display: 'none' }]}
-          >
-            ›
-          </Text>
+          {!stacked && <SocialIcon name="chevronRight" color={colors.muted} size={20} />}
         </Pressable>
       </SwipeableRow>
       {menu && (
@@ -334,7 +320,12 @@ const styles = StyleSheet.create({
     fontSize: m.type.title,
     letterSpacing: m.letterSpacing.title,
   },
-  content: { paddingHorizontal: m.space.lg, gap: m.space.group, paddingTop: m.space.sm },
+  content: {
+    paddingHorizontal: m.space.lg,
+    gap: m.space.group,
+    paddingTop: m.space.sm,
+    paddingBottom: m.space.lg,
+  },
   group: { gap: m.space.md },
   label: { fontFamily: m.fontExtraBold, fontSize: m.type.supporting },
   supporting: {
@@ -354,12 +345,4 @@ const styles = StyleSheet.create({
   },
   rowContent: { flex: 1 },
   rowTitle: { fontFamily: m.fontFamily, fontSize: m.type.body },
-  bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: m.space.lg,
-    borderTopWidth: m.border,
-  },
 });

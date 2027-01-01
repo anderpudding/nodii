@@ -82,7 +82,7 @@ export const ko = {
   'settings.account': '계정',
   'settings.view': '보기',
   'settings.management': '목표와 루틴',
-  'settings.management.count': '{count}개 ›',
+  'settings.management.count': '{count}개',
   'settings.info': '정보',
   'settings.version': '버전',
   'settings.weekStart': '주 시작 요일',

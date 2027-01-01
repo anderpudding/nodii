@@ -503,6 +503,8 @@ it('shows the moderation notice on the owner’s edit screen', async () => {
   expect(
     await screen.findByText('신고가 접수되어 사진과 소개가 다른 사람에게 잠시 숨겨졌어요'),
   ).toBeVisible();
+  // 닉네임·소개 줄도 설정과 같은 화살표 아이콘을 쓴다.
+  expect(screen.queryByText('›')).toBeNull();
 });
 
 it('selects friends with the current date and saves Today switches and VoiceOver reorder', async () => {
