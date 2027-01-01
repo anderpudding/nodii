@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { t } from '@nodii/i18n';
 import { saveErrorReporting, useErrorReporting } from '../../../lib/error-reporting';
 import { metrics as m, useTheme } from '../../../lib/theme';

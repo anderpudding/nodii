@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useQuery } from '@tanstack/react-query';
 import { assertOnline, countAccountContents, deleteMyAccount, type NodiiClient } from '@nodii/api';
 import { t } from '@nodii/i18n';

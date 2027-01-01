@@ -1,5 +1,6 @@
 import { createContext, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import Svg, { Path } from 'react-native-svg';
 import { socialIcons, SPROUT_BODY, SPROUT_LEAVES } from '@nodii/core';
 import { t } from '@nodii/i18n';

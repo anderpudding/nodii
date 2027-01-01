@@ -4,10 +4,10 @@ import {
   KeyboardAvoidingView,
   Linking,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   socialErrorCode,
   useCreateSocialProfile,

@@ -1,7 +1,8 @@
 import { getLocale } from '@nodii/i18n';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { metrics as m, useTheme } from '../../lib/theme';
 import { Button } from './Button';

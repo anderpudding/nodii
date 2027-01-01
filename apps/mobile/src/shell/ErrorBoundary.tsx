@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/Text';
 import * as SplashScreen from 'expo-splash-screen';
 import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../lib/theme';

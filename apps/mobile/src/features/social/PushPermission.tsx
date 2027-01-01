@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Text, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
+import { Text } from '../../components/Text';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { t } from '@nodii/i18n';

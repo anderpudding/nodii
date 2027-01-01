@@ -1,5 +1,6 @@
 import { showPublishNotice } from '../goals/publish-notice';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useUpdateDefaultVisibility, useUpdateSocialProfile, type NodiiClient } from '@nodii/api';
 import type { DefaultVisibility, SocialProfile } from '@nodii/core';
 import { t } from '@nodii/i18n';

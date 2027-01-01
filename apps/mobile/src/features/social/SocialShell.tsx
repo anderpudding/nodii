@@ -6,15 +6,8 @@ import { AvatarRow } from './AvatarRow';
 import { TodaySocialContext } from './TodaySocialContext';
 import { VisibilityContext } from './VisibilityContext';
 import { useCallback, useState, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  Share,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Pressable, Share, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -209,7 +202,6 @@ export function SocialShell({
 }) {
   const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
   const toast = useToast();
   const [picked, setPicked] = useState<string | null>(null);
   const [manageToday, setManageToday] = useState(false);
@@ -343,8 +335,7 @@ export function SocialShell({
   const hasPeoplePage = enabled && active === 'today' && manageToday;
   return (
     <VisibilityContext.Provider value={enabled}>
-      {/* RN은 글자 크기가 바뀌어도 이미 그린 글자의 자리를 다시 재지 않는다. 탭과 열린 화면은 두고 새로 그린다. */}
-      <View key={fontScale} style={s.fill}>
+      <View style={s.fill}>
         <View
           style={active === 'today' ? s.fill : { display: 'none' }}
           accessibilityElementsHidden={active !== 'today' || showOther || hasPeoplePage}

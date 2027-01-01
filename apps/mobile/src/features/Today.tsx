@@ -21,13 +21,13 @@ import {
   RefreshControl,
   SectionList,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
   type StyleProp,
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {

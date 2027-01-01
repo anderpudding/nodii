@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { avatarUrl, type NodiiClient, type TodayPerson } from '@nodii/api';
 import type { SocialProfile } from '@nodii/core';
 import { t } from '@nodii/i18n';

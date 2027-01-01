@@ -4,11 +4,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   normalizeAuthError,
   sendOtp,
@@ -43,7 +42,6 @@ export function Login({
   const busy = useRef(false);
   const codeInput = useRef<TextInput>(null);
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
   const email = state.email.trim().toLowerCase();
   const review = isReviewEmail(email, reviewAccountEmail);
   const [codeBefore, codeAfter] = t('auth.code.description').split('{email}');
@@ -108,8 +106,6 @@ export function Login({
   ];
   return (
     <KeyboardAvoidingView
-      // RN은 글자 크기가 바뀌어도 이미 그린 글자의 자리를 다시 재지 않는다. 상태는 두고 새로 그린다.
-      key={fontScale}
       style={[styles.flex, { backgroundColor: colors.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >

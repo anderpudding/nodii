@@ -1,6 +1,7 @@
 import { getLocale } from '@nodii/i18n';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { metrics as m, useTheme } from '../../../lib/theme';
 
 /** MOB-04: 시트 선택지에도 44pt·포커스·선택 상태를 함께 제공한다. */

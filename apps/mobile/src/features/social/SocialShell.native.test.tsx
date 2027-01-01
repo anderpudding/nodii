@@ -9,6 +9,7 @@ import {
   checkHandle,
   checkProfileText,
   createSocialProfile,
+  updateSocialProfile,
   block,
   fetchBlockedProfiles,
   fetchNotifications,
@@ -400,7 +401,7 @@ it('says it is searching until the results arrive (SOC-08)', async () => {
   expect(screen.queryByText('찾고 있어요')).toBeNull();
 });
 
-it('redraws text when the text size changes but keeps the open page and search text', async () => {
+it('keeps the mounted screen, open page and search text when text size changes', async () => {
   const original = Dimensions.get('window');
   const screenSize = Dimensions.get('screen');
   const drawn = jest.fn();
@@ -413,7 +414,7 @@ it('redraws text when the text size changes but keeps the open page and search t
   expect(drawn).toHaveBeenCalledTimes(1);
   try {
     act(() => Dimensions.set({ window: { ...original, fontScale: 2.5 }, screen: screenSize }));
-    expect(drawn).toHaveBeenCalledTimes(2);
+    expect(drawn).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('이름이나 ID로 찾기').props.value).toBe('x');
   } finally {
     act(() => Dimensions.set({ window: original, screen: screenSize }));
@@ -767,4 +768,99 @@ it('opens friend completion settings and preserves individual overrides across g
   fireEvent.press(individual());
   await waitFor(() => expect(clearNotificationMute).toHaveBeenCalledWith(client, 'me', 'friend'));
   expect(screen.queryByText('따로 설정함')).toBeNull();
+});
+
+it.each([false, true])(
+  'keeps calendar state when text size changes, social=%s (CAL-01)',
+  async (social) => {
+    const original = Dimensions.get('window');
+    const screenSize = Dimensions.get('screen');
+    mount(social, null, true);
+    await waitFor(() => expect(fetchProfile).toHaveBeenCalled());
+    const chosen = '2026-09-30';
+    act(() => {
+      useUIStore.getState().selectDate(chosen);
+      useUIStore.getState().setMonthExpanded(true);
+      useUIStore.getState().showMonth('2026-08');
+      useUIStore.getState().rememberAddedGoal('last-goal');
+    });
+    expect(useUIStore.getState().selectedDate).toBe(chosen);
+    try {
+      for (const fontScale of [2.5, 1]) {
+        act(() => Dimensions.set({ window: { ...original, fontScale }, screen: screenSize }));
+        expect(useUIStore.getState()).toMatchObject({
+          selectedDate: chosen,
+          monthExpanded: true,
+          calendarMonth: '2026-08',
+          lastAddedGoalId: 'last-goal',
+        });
+      }
+    } finally {
+      act(() => Dimensions.set({ window: original, screen: screenSize }));
+    }
+  },
+);
+
+it.each([false, true])(
+  'reports a pending profile failure after resizing=%s (NFR-12)',
+  async (resize) => {
+    const original = Dimensions.get('window');
+    const screenSize = Dimensions.get('screen');
+    let rejectRequest!: (reason: unknown) => void;
+    jest.mocked(updateSocialProfile).mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectRequest = reject;
+        }),
+    );
+    mount();
+    fireEvent.press(screen.getByRole('tab', { name: '프로필' }));
+    fireEvent.press(await screen.findByRole('button', { name: '프로필 편집' }));
+    fireEvent.press(screen.getByRole('button', { name: '닉네임' }));
+    const input = screen.getByLabelText('닉네임');
+    fireEvent.changeText(input, 'New name');
+    fireEvent.press(screen.getByRole('button', { name: '완료' }));
+    await waitFor(() => expect(updateSocialProfile).toHaveBeenCalled());
+    try {
+      if (resize)
+        act(() => Dimensions.set({ window: { ...original, fontScale: 2.5 }, screen: screenSize }));
+      expect(screen.getByLabelText('닉네임')).toBe(input);
+      expect(screen.getByRole('button', { name: '완료' })).toBeBusy();
+      await act(async () => rejectRequest(new Error('network')));
+      expect(await screen.findByText('저장하지 못했어요 · 다시 시도')).toBeTruthy();
+      expect(input.props.value).toBe('New name');
+      expect(screen.getByRole('button', { name: '완료' })).toBeEnabled();
+    } finally {
+      await act(async () => rejectRequest(new Error('cleanup')));
+      act(() => Dimensions.set({ window: original, screen: screenSize }));
+    }
+  },
+);
+
+it('returns to profile editing after a pending save succeeds across text size changes (SOC-01)', async () => {
+  const original = Dimensions.get('window');
+  const screenSize = Dimensions.get('screen');
+  let finish!: (profile: SocialProfile) => void;
+  jest.mocked(updateSocialProfile).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  mount();
+  fireEvent.press(screen.getByRole('tab', { name: '프로필' }));
+  fireEvent.press(await screen.findByRole('button', { name: '프로필 편집' }));
+  fireEvent.press(screen.getByRole('button', { name: '닉네임' }));
+  fireEvent.changeText(screen.getByLabelText('닉네임'), 'New name');
+  fireEvent.press(screen.getByRole('button', { name: '완료' }));
+  await waitFor(() => expect(updateSocialProfile).toHaveBeenCalled());
+  try {
+    act(() => Dimensions.set({ window: { ...original, fontScale: 2.5 }, screen: screenSize }));
+    await act(async () => finish({ ...mine, nickname: 'New name' }));
+    expect(await screen.findByRole('header', { name: '프로필 편집' })).toBeVisible();
+    expect(screen.getByText('New name')).toBeVisible();
+    expect(screen.queryByRole('button', { name: '완료' })).toBeNull();
+  } finally {
+    act(() => Dimensions.set({ window: original, screen: screenSize }));
+  }
 });

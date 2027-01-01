@@ -1,7 +1,8 @@
 import { useContext } from 'react';
 import { GoalMark } from '../goals/GoalMark';
 import { VisibilityContext } from '../social/VisibilityContext';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { goalInk, visibilityA11y, type Goal } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';

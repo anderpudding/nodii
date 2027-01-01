@@ -6,7 +6,8 @@ import { GoalRainbow } from './GoalRainbow';
 import { GoalColorPicker } from './GoalColorPicker';
 import { showPublishNotice } from './publish-notice';
 import { useContext, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import * as Crypto from 'expo-crypto';
 import {
   fetchProfile,

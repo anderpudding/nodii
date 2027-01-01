@@ -1,5 +1,6 @@
 import { getLocale } from '@nodii/i18n';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { metrics as m, useTheme } from '../../lib/theme';
 import { usePressScale } from './press-scale';
 

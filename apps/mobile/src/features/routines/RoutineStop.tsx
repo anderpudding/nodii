@@ -1,6 +1,7 @@
 import { useOnline } from '../../../lib/connectivity';
 import { useRef, useState } from 'react';
-import { Text } from 'react-native';
+
+import { Text } from '../../components/Text';
 import {
   useEndRoutine,
   useDeleteRoutine,

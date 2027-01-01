@@ -1,5 +1,6 @@
 import { Stamp } from './Stamp';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { weekdayOf, type DaySummary, type ISODate } from '@nodii/core';
 import { formatISODate, weekdayName, getLocale, t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';

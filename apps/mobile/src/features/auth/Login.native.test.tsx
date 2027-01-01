@@ -32,7 +32,7 @@ it('글자 크기를 바꿔도 코드 단계와 입력한 숫자를 유지한 �
   try {
     act(() => Dimensions.set({ window: { ...original, fontScale: 2.5 }, screen: size }));
     const after = screen.getByLabelText(t('auth.code.label'));
-    expect(after).not.toBe(before);
+    expect(after).toBe(before);
     expect(after.props.value).toBe('123');
   } finally {
     act(() => Dimensions.set({ window: original, screen: size }));
