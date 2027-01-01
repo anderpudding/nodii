@@ -87,6 +87,7 @@ export function loginReducer(state: LoginState, action: LoginAction): LoginState
 }
 const errorKeys: Record<AuthErrorCode, MessageKey> = {
   invalid_code: 'auth.error.invalid_code',
+  invalid_email: 'auth.email.invalid',
   expired: 'auth.error.expired',
   rate_limited: 'auth.error.rate_limited',
   network: 'auth.error.network',
