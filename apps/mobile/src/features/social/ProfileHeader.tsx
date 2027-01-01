@@ -1,4 +1,5 @@
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { avatarUrl, type NodiiClient } from '@nodii/api';
 import type { SocialProfile } from '@nodii/core';
 import { t } from '@nodii/i18n';

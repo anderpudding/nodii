@@ -4,10 +4,10 @@ import {
   KeyboardAvoidingView,
   Linking,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   socialErrorCode,
   useCreateSocialProfile,
@@ -45,10 +45,11 @@ type HandleStatus = ReturnType<typeof useHandleAvailability>;
 const isHandleError = (status: HandleStatus) =>
   !!status && status !== 'ok' && status !== 'checking' && status !== 'offline';
 
-function Hint({ status }: { status: HandleStatus }) {
+function Hint({ status, empty }: { status: HandleStatus; empty: boolean }) {
   const { colors } = useTheme();
   if (!status) return null;
-  const neutral = status === 'checking' || status === 'offline';
+  // 아직 쓰지 않은 칸에는 규칙만 알려 준다. 오류가 아니다 (components.md).
+  const neutral = empty || status === 'checking' || status === 'offline';
   const color = neutral ? colors.muted : status === 'ok' ? colors.ink : colors.danger;
   return (
     <View style={s.row}>
@@ -235,7 +236,7 @@ export function ProfileSetup({
             setFailure(undefined);
           }}
         />
-        <Hint status={hint} />
+        <Hint status={hint} empty={!handle} />
         <View style={{ flex: 1, minHeight: m.space.lg }} />
         <Text style={[s.support, { color: colors.muted }]}>
           {beforeTerms}
@@ -362,7 +363,7 @@ export function ProfileFieldEditor({
                 {t('social.handle.cooldown', { days: locked || 30 })}
               </Text>
             ) : (
-              <Hint status={handleStatus} />
+              <Hint status={handleStatus} empty={!raw} />
             )}
             <Text
               style={[

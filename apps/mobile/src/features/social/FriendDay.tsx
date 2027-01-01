@@ -6,9 +6,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../../components/Text';
 import { adjacentMonthKey, useFriendDay, useMyReactions, type NodiiClient } from '@nodii/api';
 import {
   buildDay,

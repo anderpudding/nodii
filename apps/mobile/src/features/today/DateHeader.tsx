@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { t } from '@nodii/i18n';
 import { metrics as m, useReducedMotion, useTheme } from '../../../lib/theme';
 import { haptics } from '../../../lib/haptics';

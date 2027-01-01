@@ -2,7 +2,8 @@ import { useContext } from 'react';
 import { VisibilityContext } from '../social/VisibilityContext';
 import { useLargeEnglishText } from '../../../lib/use-large-english-text';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   useGoals,
   useDeleteGoal,

@@ -1,6 +1,7 @@
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { monthKeyOf, weekdayOf, type DaySummary, type ISODate } from '@nodii/core';
 import { getLocale, weekdayName, t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';

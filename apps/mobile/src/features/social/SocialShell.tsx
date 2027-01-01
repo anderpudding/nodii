@@ -6,7 +6,8 @@ import { AvatarRow } from './AvatarRow';
 import { TodaySocialContext } from './TodaySocialContext';
 import { VisibilityContext } from './VisibilityContext';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, Share, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import {

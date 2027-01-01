@@ -3,15 +3,8 @@ import { VisibilityContext } from '../social/VisibilityContext';
 import { SproutCheck } from '../../components/SproutCheck';
 import { ActionIcon } from '../../components/ActionIcon';
 import { useEffect, useRef, useState } from 'react';
-import {
-  InputAccessoryView,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { InputAccessoryView, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../../components/Text';
 import * as crypto from 'expo-crypto';
 import { useQueryClient } from '@tanstack/react-query';
 import {

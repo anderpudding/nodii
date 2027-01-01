@@ -1,4 +1,5 @@
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   relationshipErrorKey,
   useFollowMutation,

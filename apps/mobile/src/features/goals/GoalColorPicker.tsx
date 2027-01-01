@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AccessibilityInfo, Text, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, View, type GestureResponderEvent } from 'react-native';
+import { Text } from '../../components/Text';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from '@nodii/core';
 import { t } from '@nodii/i18n';

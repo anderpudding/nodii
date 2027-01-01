@@ -4,10 +4,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   normalizeAuthError,
   sendOtp,

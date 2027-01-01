@@ -7,6 +7,7 @@ export function authErrorMessage(error: unknown, reviewAccount = false): string 
   if (reviewAccount && code === 'invalid_code') return t('auth.error.review');
   const keys = {
     invalid_code: 'auth.error.invalid_code',
+    invalid_email: 'auth.email.invalid',
     expired: 'auth.error.expired',
     rate_limited: 'auth.error.rate_limited',
     network: 'auth.error.network',

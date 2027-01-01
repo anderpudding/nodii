@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { avatarUrl, type NodiiClient } from '@nodii/api';

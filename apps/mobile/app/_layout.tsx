@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+
+import { Text } from '../src/components/Text';
 import { useFonts } from 'expo-font';
 import { t } from '@nodii/i18n';
 import regular from '../assets/fonts/Pretendard-Regular.otf';

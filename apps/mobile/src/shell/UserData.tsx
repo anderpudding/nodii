@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState } from 'react-native';
+import { Text } from '../components/Text';
 import { QueryClient, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { syncProfileTimezone, type NodiiClient } from '@nodii/api';

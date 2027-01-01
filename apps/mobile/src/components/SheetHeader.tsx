@@ -1,12 +1,6 @@
 import type { ReactNode } from 'react';
-import {
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { getLocale } from '@nodii/i18n';
 import { useLargeEnglishText } from '../../lib/use-large-english-text';
 import { metrics as m } from '../../lib/theme';

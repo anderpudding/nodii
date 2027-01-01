@@ -1,6 +1,7 @@
 import { ReportSheet } from './ReportSheet';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, View } from 'react-native';
+import { Text } from '../../components/Text';
 import {
   relationshipErrorKey,
   useBlock,

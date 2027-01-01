@@ -1,7 +1,8 @@
 import { SheetHeader } from '../../components/SheetHeader';
 import { useOnline } from '../../../lib/connectivity';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, Text, View } from 'react-native';
+import { Alert, Keyboard, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { randomUUID } from 'expo-crypto';
 import { useQuery } from '@tanstack/react-query';
 import {

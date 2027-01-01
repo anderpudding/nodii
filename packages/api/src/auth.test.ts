@@ -20,6 +20,16 @@ describe('인증 오류 정규화 (AUTH-07)', () => {
     [{ code: 'invalid_code' }, 'invalid_code'],
     [{ code: 'expired' }, 'expired'],
     [{ code: 'rate_limited' }, 'rate_limited'],
+    [
+      {
+        code: 'validation_failed',
+        message: 'Unable to validate email address: invalid format',
+      },
+      'invalid_email',
+    ],
+    [{ code: 'email_address_invalid' }, 'invalid_email'],
+    [{ code: 'invalid_email' }, 'invalid_email'],
+    [{ code: 'validation_failed', message: 'Password is required' }, 'unknown'],
     [null, 'unknown'],
     [{ message: 'Unexpected database error' }, 'unknown'],
   ])('%j → %s', (error, code) => expect(normalizeAuthError(error)).toEqual({ code }));

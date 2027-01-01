@@ -1,6 +1,7 @@
 import type { NodiiClient } from './client';
 
-export type AuthErrorCode = 'invalid_code' | 'expired' | 'rate_limited' | 'network' | 'unknown';
+export type AuthErrorCode =
+  'invalid_code' | 'invalid_email' | 'expired' | 'rate_limited' | 'network' | 'unknown';
 export interface AuthFailure {
   code: AuthErrorCode;
 }
@@ -24,6 +25,12 @@ export function normalizeAuthError(error: unknown): AuthFailure {
     /fetch|network|load failed|timeout/.test(message)
   )
     return { code: 'network' };
+  // 앱의 간단한 형식 검사를 지나도 서버가 거절하는 주소가 있다. 다시 시도해도 소용없으니 구분한다.
+  if (
+    /^(invalid_email|email_address_invalid)$/.test(code) ||
+    /validate email address/.test(message)
+  )
+    return { code: 'invalid_email' };
   // GoTrue는 틀린 코드에도 otp_expired를 반환한다. 구별 불가능한 응답은 새 코드 요청으로 안내한다.
   if (code === 'expired' || code === 'otp_expired' || /expired/.test(message))
     return { code: 'expired' };

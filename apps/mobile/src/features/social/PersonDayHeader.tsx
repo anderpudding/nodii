@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../components/Text';
 import { avatarUrl, type NodiiClient } from '@nodii/api';
 import type { FollowRelation, SocialProfile } from '@nodii/core';
 import { t } from '@nodii/i18n';

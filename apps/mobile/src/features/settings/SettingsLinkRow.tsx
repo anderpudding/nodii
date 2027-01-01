@@ -1,4 +1,5 @@
-import { Pressable, Text, useWindowDimensions } from 'react-native';
+import { Pressable, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { SocialIcon } from '../social/Primitives';
 import { settingsStyles as s } from './styles';

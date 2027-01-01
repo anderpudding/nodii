@@ -1,6 +1,7 @@
 import { NotificationSettings } from '../social/NotificationSettings';
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import Constants from 'expo-constants';
 import {
   useBlockedProfiles,
