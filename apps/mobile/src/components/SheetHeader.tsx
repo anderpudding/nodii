@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { getLocale } from '@nodii/i18n';
+import { useAccessibilityText } from '../../lib/use-accessibility-text';
 import { useLargeEnglishText } from '../../lib/use-large-english-text';
 import { metrics as m } from '../../lib/theme';
 
@@ -23,26 +24,37 @@ export function SheetHeader({
   titleStyle: StyleProp<TextStyle>;
 }) {
   const stacked = useLargeEnglishText();
+  const accessibilityText = useAccessibilityText();
   const largeTitle = { ...StyleSheet.flatten(titleStyle) };
   delete largeTitle.flex;
   const heading = (
     <Text
       accessibilityRole="header"
+      lineBreakStrategyIOS="hangul-word"
       numberOfLines={getLocale() === 'en' ? 2 : undefined}
       adjustsFontSizeToFit={getLocale() === 'en'}
-      style={stacked ? largeTitle : centered ? [largeTitle, { flexShrink: 1 }] : titleStyle}
+      style={
+        stacked
+          ? largeTitle
+          : centered
+            ? [largeTitle, accessibilityText ? { flex: 1 } : { flexShrink: 1 }]
+            : titleStyle
+      }
     >
       {title}
     </Text>
   );
+  // 글자가 아주 크면 같은 폭으로 나눈 칸에 버튼이 들어가지 않아, 가운데 맞춤보다 버튼의 제 폭을 지킨다.
+  const side = accessibilityText ? { flexShrink: 0 } : { flex: 1 };
   if (!stacked && centered)
     return (
-      <View style={headerStyle}>
-        <View testID="sheet-header-leading" style={{ flex: 1, alignItems: 'flex-start' }}>
+      // 실행 중에 글자 크기를 바꾸면 이전 칸 너비가 남아 제목이 치우치므로 머리줄을 새로 그린다.
+      <View key={accessibilityText ? 'natural' : 'centered'} style={headerStyle}>
+        <View testID="sheet-header-leading" style={[side, { alignItems: 'flex-start' }]}>
           {leading}
         </View>
         {heading}
-        <View testID="sheet-header-trailing" style={{ flex: 1, alignItems: 'flex-end' }}>
+        <View testID="sheet-header-trailing" style={[side, { alignItems: 'flex-end' }]}>
           {trailing}
         </View>
       </View>

@@ -105,6 +105,8 @@ export function AvatarRow({
           </Svg>
         </View>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={{ color: colors.muted, fontSize: m.type.supporting, fontFamily: m.fontSemiBold }}
         >
           {t('social.today.list')}
