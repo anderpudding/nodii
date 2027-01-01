@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   relationshipErrorKey,
   useReportProfile,
@@ -16,6 +16,7 @@ import { t } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { useToast } from '../../components/Toast';
 import { RoutineOption } from '../routines/RoutineOption';
 import { profileStyles as s } from './Primitives';
@@ -100,11 +101,12 @@ export function ReportSheet({
       </View>
       {reason === 'other' && (
         <>
-          <TextInput
+          <FieldInput
             accessibilityLabel={t('social.report.detail')}
             placeholder={t('social.report.detail')}
             placeholderTextColor={colors.muted}
             multiline
+            inset={m.space.md}
             value={detail}
             editable={!report.isPending}
             onChangeText={(next) => setDetail([...next].slice(0, REPORT_DETAIL_LIMIT).join(''))}
@@ -130,7 +132,14 @@ export function ReportSheet({
         accessibilityState={{ checked: alsoBlock, disabled: report.isPending }}
         disabled={report.isPending}
         onPress={() => setAlsoBlock(!alsoBlock)}
-        style={[s.row, { minHeight: m.height.touch, justifyContent: 'space-between' }]}
+        style={({ pressed }) => [
+          s.row,
+          {
+            minHeight: m.height.touch,
+            justifyContent: 'space-between',
+            opacity: pressed ? m.pressedOpacity : 1,
+          },
+        ]}
       >
         <Text style={[s.body, { color: colors.ink }]}>{t('social.report.alsoBlock')}</Text>
         <ProfileSwitch checked={alsoBlock} />

@@ -6,7 +6,7 @@ import { GoalRainbow } from './GoalRainbow';
 import { GoalColorPicker } from './GoalColorPicker';
 import { showPublishNotice } from './publish-notice';
 import { useContext, useRef, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import {
   fetchProfile,
@@ -32,6 +32,7 @@ import { useOnline } from '../../../lib/connectivity';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
+import { FieldInput } from '../../components/FieldInput';
 import { useToast } from '../../components/Toast';
 import { GoalBadge } from '../today/GoalBadge';
 import { RoutineOption } from '../routines/RoutineOption';
@@ -206,7 +207,7 @@ export function GoalEditor({
   const body = (
     <>
       <Text style={[s.label, { color: colors.ink2 }]}>{t('goal.name')}</Text>
-      <TextInput
+      <FieldInput
         autoFocus
         accessibilityLabel={t('goal.name')}
         placeholder={t('goal.name.placeholder')}
@@ -247,12 +248,13 @@ export function GoalEditor({
                 accessibilityState={{ selected }}
                 disabled={blocked}
                 onPress={() => (preset ? setColor(preset.color) : setPickerOpen(true))}
-                style={{
+                style={({ pressed }) => ({
                   flexBasis: '16.6%',
                   alignItems: 'center',
                   justifyContent: 'center',
                   minHeight: m.height.touch,
-                }}
+                  opacity: pressed ? m.pressedOpacity : 1,
+                })}
               >
                 <View
                   style={{
@@ -308,10 +310,11 @@ export function GoalEditor({
               </RoutineOption>
             ))}
           </View>
-          <TextInput
+          <FieldInput
             accessibilityLabel={t('goal.hex')}
             autoCapitalize="characters"
             autoCorrect={false}
+            invalid={!isHexColor(color)}
             value={color}
             onChangeText={setColor}
             editable={!blocked}
@@ -320,8 +323,6 @@ export function GoalEditor({
               {
                 color: colors.ink,
                 backgroundColor: colors.chip,
-                borderWidth: m.todayRing,
-                borderColor: isHexColor(color) ? 'transparent' : colors.danger,
               },
             ]}
           />
@@ -356,7 +357,7 @@ export function GoalEditor({
                   showPublishNotice(visibility, choice, toast);
                   setVisibility(choice);
                 }}
-                style={{
+                style={({ pressed }) => ({
                   backgroundColor: choice === visibility ? colors.ink : colors.chip,
                   flex: 1,
                   minHeight: m.height.touch,
@@ -365,7 +366,8 @@ export function GoalEditor({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: m.space.xs,
-                }}
+                  opacity: pressed ? m.pressedOpacity : 1,
+                })}
               >
                 <GoalMark color={color} visibility={choice} selected={choice === visibility} />
                 <Text

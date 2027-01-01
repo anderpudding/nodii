@@ -147,6 +147,7 @@ export function NotificationRow({
           accessibilityRole="button"
           accessibilityLabel={name}
           onPress={profile}
+          hitSlop={(m.height.touch - 40) / 2}
           style={({ pressed }) => ({ opacity: pressed ? m.pressedOpacity : 1 })}
         >
           <Avatar
@@ -157,15 +158,24 @@ export function NotificationRow({
             }
           />
         </Pressable>
-        <View style={{ flex: 1, gap: m.space.xs, paddingVertical: m.space.sm }}>
-          <Text
-            accessibilityRole="button"
-            onPress={activate}
-            style={{ color: colors.ink, fontFamily: m.fontFamily, fontSize: m.type.button }}
-          >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(sentence.key, sentence.params)}
+          accessibilityValue={{ text: time }}
+          accessibilityState={toggle ? { expanded } : undefined}
+          onPress={activate}
+          style={({ pressed }) => ({
+            flex: 1,
+            minHeight: 64,
+            justifyContent: 'center',
+            gap: m.space.xs,
+            paddingVertical: m.space.sm,
+            opacity: pressed ? m.pressedOpacity : 1,
+          })}
+        >
+          <Text style={{ color: colors.ink, fontFamily: m.fontFamily, fontSize: m.type.button }}>
             {parts.before}
             <Text
-              accessibilityRole="button"
               style={{ fontFamily: m.fontExtraBold }}
               onPress={(event) => {
                 event.stopPropagation();
@@ -176,13 +186,10 @@ export function NotificationRow({
             </Text>
             {parts.after}
           </Text>
-          <Text
-            onPress={activate}
-            style={{ color: colors.muted, fontFamily: m.fontFamily, fontSize: m.type.label }}
-          >
+          <Text style={{ color: colors.muted, fontFamily: m.fontFamily, fontSize: m.type.label }}>
             {time}
           </Text>
-        </View>
+        </Pressable>
         {row.kind === 'follow' ? (
           <FollowButton
             client={client}

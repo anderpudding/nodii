@@ -195,7 +195,11 @@ export function AvatarCrop({
                   accessibilityRole="button"
                   accessibilityLabel={t('social.photo.zoomOut')}
                   onPress={() => setScale(zoom - 0.25)}
-                  style={{ width: 44, alignItems: 'center' }}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    alignItems: 'center',
+                    opacity: pressed ? m.pressedOpacity : 1,
+                  })}
                 >
                   <Text style={[s.heading, { color: colors.muted }]}>−</Text>
                 </Pressable>
@@ -245,7 +249,11 @@ export function AvatarCrop({
                   accessibilityRole="button"
                   accessibilityLabel={t('social.photo.zoomIn')}
                   onPress={() => setScale(zoom + 0.25)}
-                  style={{ width: 44, alignItems: 'center' }}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    alignItems: 'center',
+                    opacity: pressed ? m.pressedOpacity : 1,
+                  })}
                 >
                   <Text style={[s.heading, { color: colors.muted }]}>+</Text>
                 </Pressable>

@@ -104,3 +104,16 @@ it('영어 가입 요청에 현재 로케일을 전달한다', async () => {
     t('auth.code.description', { email: 'english@example.test' }),
   );
 });
+
+it('이메일은 입력 중에만, 인증 코드는 지금 채울 칸에만 밑줄을 긋는다', async () => {
+  render(<Login client={client} reviewAccountEmail="" />);
+  const email = screen.getByLabelText(t('auth.email'));
+  expect(screen.queryByTestId('field-underline')).toBeNull();
+  fireEvent.focus(email);
+  expect(screen.getAllByTestId('field-underline')).toHaveLength(1);
+  fireEvent.change(email, { target: { value: 'a@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: t('auth.send') }));
+  const code = await screen.findByLabelText(t('auth.code.label'));
+  fireEvent.focus(code);
+  expect(screen.getAllByTestId('field-underline')).toHaveLength(1);
+});

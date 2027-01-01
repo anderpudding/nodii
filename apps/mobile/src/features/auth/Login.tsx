@@ -19,6 +19,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { t, getLocale } from '@nodii/i18n';
 import { metrics as m, useTheme } from '../../../lib/theme';
 import { Button } from '../../components/Button';
+import { FieldInput, FieldUnderline } from '../../components/FieldInput';
 import {
   authErrorMessage,
   cooldownRemaining,
@@ -137,7 +138,7 @@ export function Login({
         {state.step !== 'code' ? (
           <>
             <Text style={[styles.label, { color: colors.muted }]}>{t('auth.email')}</Text>
-            <TextInput
+            <FieldInput
               accessibilityLabel={t('auth.email')}
               placeholder={t('auth.email.placeholder')}
               placeholderTextColor={colors.muted}
@@ -153,12 +154,13 @@ export function Login({
               onSubmitEditing={() => {
                 if (!review) void request('email');
               }}
+              invalid={!!state.error}
               style={fieldStyle}
             />
             {review && (
               <>
                 <Text style={[styles.label, { color: colors.muted }]}>{t('auth.password')}</Text>
-                <TextInput
+                <FieldInput
                   accessibilityLabel={t('auth.password')}
                   value={state.password}
                   secureTextEntry
@@ -190,6 +192,9 @@ export function Login({
                       {state.token[index] ??
                         (codeFocused && !state.pending && index === state.token.length ? '│' : '')}
                     </Text>
+                    {codeFocused && !state.pending && index === state.token.length && (
+                      <FieldUnderline invalid={!!state.error} width={20} />
+                    )}
                   </View>
                 ))}
               </View>

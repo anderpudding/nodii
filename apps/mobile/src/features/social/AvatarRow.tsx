@@ -60,7 +60,7 @@ export function AvatarRow({
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: viewing }}
-            style={cell}
+            style={({ pressed }) => [cell, { opacity: pressed ? m.pressedOpacity : 1 }]}
             onPress={() => onSelect(id)}
           >
             <Avatar
@@ -86,7 +86,7 @@ export function AvatarRow({
         accessibilityRole="button"
         accessibilityLabel={t('social.today.list')}
         onPress={onManage}
-        style={cell}
+        style={({ pressed }) => [cell, { opacity: pressed ? m.pressedOpacity : 1 }]}
       >
         <View
           style={{

@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,6 +26,8 @@ import {
 } from '@nodii/api';
 import { compareSortKey } from '@nodii/core';
 import { ToastProvider } from '../../components/Toast';
+import { lightColors, metrics } from '../../../lib/theme';
+import { pressIn } from '../../../lib/press-in.test-util';
 import { SwipeableRow } from '../../components/gestures/SwipeableRow';
 import { Goals } from './Goals';
 
@@ -241,4 +243,22 @@ it('opens goal editing as a page, previews shorthand HEX, and saves the chosen v
       visibility: 'mutual',
     }),
   );
+});
+
+it('목표 이름은 테두리 없이 입력 중에만 먹색 밑줄을 긋고 색·공개 범위는 눌림을 보인다', async () => {
+  await mount(true);
+  fireEvent.press(screen.getByRole('button', { name: '공부, 할 일 42개, 루틴 1개' }));
+  const name = await screen.findByLabelText('목표 이름');
+  expect(StyleSheet.flatten(name.props.style).borderWidth).toBeUndefined();
+  fireEvent(name, 'focus');
+  expect(
+    StyleSheet.flatten(screen.getByTestId('field-underline').props.style).backgroundColor,
+  ).toBe(lightColors.ink);
+  for (const target of [
+    screen.getByRole('button', { name: '코랄 색 선택' }),
+    screen.getByRole('radio', { name: '팔로워' }),
+  ]) {
+    pressIn(target);
+    expect(StyleSheet.flatten(target.props.style).opacity).toBe(metrics.pressedOpacity);
+  }
 });

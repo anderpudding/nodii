@@ -43,6 +43,8 @@ import { SocialShell } from './SocialShell';
 import { Today } from '../Today';
 import { useUIStore } from '../../stores/ui';
 import { ToastProvider } from '../../components/Toast';
+import { lightColors, metrics } from '../../../lib/theme';
+import { pressIn } from '../../../lib/press-in.test-util';
 
 jest.mock('../../../../../packages/api/src/repositories/social-profiles', () => ({
   checkHandle: jest.fn(),
@@ -206,6 +208,11 @@ it('switches tabs and waits for valid inputs and ID availability', async () => {
   fireEvent.press(screen.getByRole('link', { name: '이용약관' }));
   expect(open).toHaveBeenCalledWith(termsUrl);
   expect(screen.getByText('ID는 3~20자로 써 주세요')).toBeVisible();
+  expect(screen.queryByTestId('field-underline')).toBeNull();
+  fireEvent(id, 'focus');
+  expect(
+    StyleSheet.flatten(screen.getByTestId('field-underline').props.style).backgroundColor,
+  ).toBe(lightColors.ink);
   act(() => onlineManager.setOnline(false));
   fireEvent.changeText(id, 'open');
   expect(await screen.findByText('연결되면 확인할게요')).toBeVisible();
@@ -215,6 +222,9 @@ it('switches tabs and waits for valid inputs and ID availability', async () => {
   fireEvent.changeText(id, 'reader');
   expect(screen.getByText('확인하고 있어요')).toBeVisible();
   expect(await screen.findByText('이미 쓰고 있어요')).toBeVisible();
+  expect(
+    StyleSheet.flatten(screen.getByTestId('field-underline').props.style).backgroundColor,
+  ).toBe(lightColors.danger);
   fireEvent.changeText(id, 'admin');
   expect(await screen.findByText('지금은 쓸 수 없는 이름이에요')).toBeVisible();
   fireEvent.changeText(id, 'New_Reader');
@@ -239,6 +249,8 @@ it('hides the tab bar in settings and shows the locked ID editor', async () => {
   expect(await screen.findByRole('switch', { name: 'ID로 검색 허용' })).toBeVisible();
   expect(screen.queryByRole('tab')).toBeNull();
   expect(screen.queryByText('30일에 한 번 바꿀 수 있어요')).toBeNull();
+  expect(screen.getByRole('header', { name: '개인정보' })).toBeVisible();
+  expect(screen.queryByRole('header', { name: '개인정보처리방침' })).toBeNull();
   const visibility = screen.getByRole('button', { name: '새 목표의 기본 공개 범위' });
   const completion = screen.getByRole('button', { name: '친구 완료 알림' });
   expect(StyleSheet.flatten(visibility.props.style)).toEqual(
@@ -251,6 +263,9 @@ it('hides the tab bar in settings and shows the locked ID editor', async () => {
   fireEvent.press(await screen.findByRole('button', { name: 'ID' }));
   expect(await screen.findByText('30일 뒤에 바꿀 수 있어요')).toBeVisible();
   expect(screen.getByLabelText('ID')).toBeDisabled();
+  const back = screen.getByRole('button', { name: '‹ 설정' });
+  pressIn(back);
+  expect(StyleSheet.flatten(back.props.style).opacity).toBe(metrics.pressedOpacity);
 });
 
 it('opens an invite when the user has a profile, with self and invalid link handling', async () => {
@@ -610,7 +625,17 @@ it('filters alerts, expands just the current day, jumps to Today, and remembers 
   fireEvent.press(screen.getByRole('tab', { name: '알림' }));
   expect(await screen.findByRole('button', { name: '맞팔로우' })).toBeVisible();
   expect(screen.getByRole('header', { name: '이전' })).toBeVisible();
-  fireEvent.press(screen.getByRole('tab', { name: '친구 완료' }));
+  expect(screen.getByLabelText('알림 종류')).toBeVisible();
+  const filter = screen.getByRole('tab', { name: '친구 완료' });
+  expect(StyleSheet.flatten(filter.props.style).minHeight).toBe(metrics.height.touch);
+  fireEvent.press(filter);
+  // 문장·시간이 한 버튼이라 줄 높이만큼 누를 수 있다.
+  const sentence = screen.getByRole('button', { name: '민수님이 할 일 2개를 끝냈어요' });
+  expect(StyleSheet.flatten(sentence.props.style).minHeight).toBeGreaterThanOrEqual(
+    metrics.height.touch,
+  );
+  pressIn(sentence);
+  expect(StyleSheet.flatten(sentence.props.style).opacity).toBe(metrics.pressedOpacity);
   expect(screen.queryByRole('button', { name: '맞팔로우' })).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: '끝낸 항목 펼치기' }));
   expect(await screen.findByRole('togglebutton', { name: '친구 독서 좋아요' })).toBeVisible();

@@ -142,7 +142,12 @@ export function ProfileNav({
         accessibilityLabel={back}
         onPress={onBack}
         disabled={busy}
-        style={{ minHeight: m.height.touch, flex: 1, justifyContent: 'center' }}
+        style={({ pressed }) => ({
+          minHeight: m.height.touch,
+          flex: 1,
+          justifyContent: 'center',
+          opacity: pressed ? m.pressedOpacity : 1,
+        })}
       >
         <Text numberOfLines={1} style={[profileStyles.support, { color: colors.ink2 }]}>
           {back}
@@ -165,12 +170,13 @@ export function ProfileNav({
             accessibilityState={{ disabled, busy }}
             disabled={disabled || busy}
             onPress={onDone}
-            style={{
+            style={({ pressed }) => ({
               minHeight: m.height.touch,
               minWidth: m.height.touch,
               justifyContent: 'center',
               alignItems: 'flex-end',
-            }}
+              opacity: pressed ? m.pressedOpacity : 1,
+            })}
           >
             {busy ? (
               <ActivityIndicator color={colors.ink} />

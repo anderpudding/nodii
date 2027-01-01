@@ -130,7 +130,7 @@ export function Settings({
       )}
       {social &&
         group(
-          t('settings.privacy'),
+          t('settings.privacy.title'),
           <>
             <SettingsLinkRow
               label={t('settings.privacy.visibility')}

@@ -101,7 +101,8 @@ export function Notifications({
       <PushPermissionCard client={client} me={me} />
       <View
         accessibilityRole="tablist"
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: m.space.sm }}
+        accessibilityLabel={t('social.notifications.filterLabel')}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: m.space.sm }}
       >
         {NOTIFICATION_FILTERS.map((filter) => (
           <Pressable
@@ -110,23 +111,31 @@ export function Notifications({
             accessibilityState={{ selected: kind === filter }}
             onPress={() => setKind(filter)}
             style={({ pressed }) => ({
-              minHeight: 34,
-              borderRadius: m.radius.pill,
-              paddingHorizontal: m.space.md,
+              // 보이는 알약은 34, 누르는 높이는 44pt (mobile-screens.md §1).
+              minHeight: m.height.touch,
               justifyContent: 'center',
-              backgroundColor: kind === filter ? colors.ink : colors.chip,
               opacity: pressed ? m.pressedOpacity : 1,
             })}
           >
-            <Text
+            <View
               style={{
-                fontFamily: m.fontExtraBold,
-                fontSize: m.type.button,
-                color: kind === filter ? colors.bg : colors.ink2,
+                minHeight: 34,
+                borderRadius: m.radius.pill,
+                paddingHorizontal: m.space.md,
+                justifyContent: 'center',
+                backgroundColor: kind === filter ? colors.ink : colors.chip,
               }}
             >
-              {t(`social.notifications.filter.${filter}`)}
-            </Text>
+              <Text
+                style={{
+                  fontFamily: m.fontExtraBold,
+                  fontSize: m.type.button,
+                  color: kind === filter ? colors.bg : colors.ink2,
+                }}
+              >
+                {t(`social.notifications.filter.${filter}`)}
+              </Text>
+            </View>
           </Pressable>
         ))}
       </View>
