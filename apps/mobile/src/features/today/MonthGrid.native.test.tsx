@@ -3,7 +3,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { fireGestureHandler } from 'react-native-gesture-handler/jest-utils';
 /// <reference types="jest" />
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 import { type DaySummary, type ISODate } from '@nodii/core';
 import { t } from '@nodii/i18n';
 import { MonthGrid } from './MonthGrid';
@@ -68,6 +68,10 @@ it('주 시작 요일과 표시 월이 바뀌면 주수를 다시 계산한다',
   expect(within(screen.getByTestId('month-grid')).getAllByRole('button')).toHaveLength(28);
 });
 it('같은 날짜는 주간·월간에서 같은 도장·알약 스타일을 쓴다', async () => {
+  // 66pt는 기본 글자 크기의 높이다. Jest의 기본 배율은 2라서 직접 정한다.
+  jest
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
   const stampColors = new Map<ISODate, string[]>([['2026-10-10', ['#4F7CFF']]]);
   const summary = new Map<ISODate, DaySummary>([
     ['2026-10-10', { total: 2, remaining: 1 }],

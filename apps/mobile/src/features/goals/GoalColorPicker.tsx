@@ -14,6 +14,8 @@ import { routineStyles as s } from '../routines/styles';
 const rainbow = ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'];
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
+const KNOB = 24;
+
 /** SOC-27: 색 선택을 적용하기 전까지 편집 화면의 색을 유지한다. */
 export function GoalColorPicker({
   initial,
@@ -30,6 +32,9 @@ export function GoalColorPicker({
   const [width, setWidth] = useState(1);
   const color = hsvToHex(hsv);
   const height = 220;
+  // 손잡이가 판 밖으로 나가면 시트 스크롤 영역에 잘리므로 가장자리에서는 판 안쪽에 붙인다.
+  const inside = (ratio: number, size: number) =>
+    Math.max(KNOB / 2, Math.min(size - KNOB / 2, ratio * size));
   const apply = (next: Hsv) => {
     setHsv(next);
     setHex(hsvToHex(next));
@@ -52,13 +57,13 @@ export function GoalColorPicker({
   };
   const knob = {
     position: 'absolute' as const,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
     borderWidth: 2,
     borderColor: '#FFFFFF',
     backgroundColor: color,
-    transform: [{ translateX: -12 }, { translateY: -12 }],
+    transform: [{ translateX: -KNOB / 2 }, { translateY: -KNOB / 2 }],
   };
   return (
     <BottomSheet
@@ -77,6 +82,7 @@ export function GoalColorPicker({
       }
     >
       <View
+        testID="goal-color-field"
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         accessible
         accessibilityRole="adjustable"
@@ -120,8 +126,9 @@ export function GoalColorPicker({
           </Svg>
         </View>
         <View
+          testID="goal-color-knob"
           pointerEvents="none"
-          style={[knob, { left: hsv.s * width, top: (1 - hsv.v) * height }]}
+          style={[knob, { left: inside(hsv.s, width), top: inside(1 - hsv.v, height) }]}
         />
       </View>
       <View
@@ -151,8 +158,9 @@ export function GoalColorPicker({
           </Svg>
         </View>
         <View
+          testID="goal-hue-knob"
           pointerEvents="none"
-          style={[knob, { left: (hsv.h / 359) * width, top: m.height.touch / 2 }]}
+          style={[knob, { left: inside(hsv.h / 359, width), top: m.height.touch / 2 }]}
         />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: m.space.md }}>

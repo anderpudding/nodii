@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { Dimensions, Alert, StyleSheet } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -305,7 +305,27 @@ it('목표 관리와 루틴 관리의 아래 버튼은 안전 영역 바로 위�
   expect(StyleSheet.flatten(screen.getByTestId('bottom-bar').props.style)).toEqual(goals);
 });
 
+it('색상 손잡이는 가장자리 색에서도 색상 판 안에 온전히 보인다 (GOAL-03)', async () => {
+  await mount(true);
+  fireEvent.press(screen.getByRole('button', { name: '공부, 할 일 42개, 루틴 1개' }));
+  fireEvent.press(screen.getByRole('button', { name: '직접 고르기' }));
+  const sheet = within(screen.getByTestId('goal-color-picker'));
+  fireEvent(sheet.getByTestId('goal-color-field'), 'layout', {
+    nativeEvent: { layout: { width: 300 } },
+  });
+  const knob = (id: string) => StyleSheet.flatten(sheet.getByTestId(id).props.style);
+  fireEvent.changeText(sheet.getByLabelText('HEX 색상'), '#FF0000');
+  expect(knob('goal-color-knob')).toMatchObject({ left: 288, top: 12 });
+  expect(knob('goal-hue-knob')).toMatchObject({ left: 12 });
+  fireEvent.changeText(sheet.getByLabelText('HEX 색상'), '#000000');
+  expect(knob('goal-color-knob')).toMatchObject({ left: 12, top: 208 });
+});
+
 it('색상 선택 제목은 취소 버튼과 관계없이 가운데에 놓인다 (SOC-27)', async () => {
+  // Jest의 기본 글자 배율은 2라서 기본 크기를 직접 정한다.
+  const original = Dimensions.get('window');
+  const size = Dimensions.get('screen');
+  act(() => Dimensions.set({ window: { ...original, fontScale: 1 }, screen: size }));
   await mount(true);
   fireEvent.press(screen.getByRole('button', { name: '공부, 할 일 42개, 루틴 1개' }));
   fireEvent.press(screen.getByRole('button', { name: '직접 고르기' }));
@@ -320,4 +340,5 @@ it('색상 선택 제목은 취소 버튼과 관계없이 가운데에 놓인다
     expect(StyleSheet.flatten(sheet.getByTestId(side).props.style)).toMatchObject({
       flex: 1,
     });
+  act(() => Dimensions.set({ window: original, screen: size }));
 });

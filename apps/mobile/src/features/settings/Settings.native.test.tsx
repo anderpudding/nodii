@@ -17,10 +17,13 @@ import {
   updateWeekStart,
   type NodiiClient,
 } from '@nodii/api';
-import type { Profile } from '@nodii/core';
+import type { Profile, SocialProfile } from '@nodii/core';
+import { StyleSheet } from 'react-native';
 import { ToastProvider } from '../../components/Toast';
 import { useThemePreference } from '../../../lib/theme-preference';
+import { SearchableSwitch } from '../social/ProfilePrivacy';
 import { Settings } from './Settings';
+import { SettingsLinkRow } from './SettingsLinkRow';
 
 jest.mock('../../../../../packages/api/src/settings', () => ({
   countAccountContents: jest.fn(),
@@ -191,4 +194,25 @@ it('목표 관리와 루틴 관리 줄은 개수 뒤에 다른 줄과 같은 화
     expect(row.UNSAFE_getByProps({ name: 'chevronRight', size: 20 })).toBeTruthy();
   }
   expect(screen.queryByText(/›/)).toBeNull();
+});
+
+it('ID로 검색 허용 줄도 다른 설정 줄과 같은 아래 구분선을 쓴다 (SET-02)', () => {
+  render(
+    <QueryClientProvider client={cache}>
+      <ToastProvider>
+        <SearchableSwitch
+          client={client}
+          profile={{ userId: 'alice', searchable: true } as SocialProfile}
+        />
+        <SettingsLinkRow label="차단한 사람" value="0명" onPress={jest.fn()} />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  const style = (role: 'switch' | 'button', name: string) =>
+    StyleSheet.flatten(screen.getByRole(role, { name }).props.style);
+  const other = style('button', '차단한 사람');
+  const row = style('switch', 'ID로 검색 허용');
+  expect(row.borderTopWidth).toBeUndefined();
+  expect(row.borderBottomWidth).toBe(other.borderBottomWidth);
+  expect(row.borderBottomColor).toBe(other.borderBottomColor);
 });

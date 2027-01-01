@@ -28,7 +28,6 @@ export function DayCell({
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const enlargedEnglish = getLocale() === 'en' && fontScale > 1;
   const weekday = weekdayOf(date);
   const done = !!summary?.total && summary.remaining === 0;
   const empty = !summary?.total;
@@ -54,7 +53,7 @@ export function DayCell({
       style={({ pressed }) => [
         styles.cell,
         monthly && styles.monthCell,
-        monthly && enlargedEnglish && { height: 'auto' },
+        monthly && fontScale > 1 && { height: 'auto' },
         {
           opacity: pressed ? m.pressedOpacity : 1,
           borderColor: colors.bg,
@@ -82,8 +81,9 @@ export function DayCell({
         ]}
       >
         <Text
-          numberOfLines={getLocale() === 'en' ? 1 : undefined}
-          adjustsFontSizeToFit={getLocale() === 'en'}
+          // 두 자리 날짜가 칸보다 커지면 줄을 나누지 않고 칸에 맞게 줄인다.
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={[
             styles.label,
             { color: selected ? colors.bg : disabled ? colors.muted : dateColor },

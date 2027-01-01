@@ -28,7 +28,10 @@ export function SettingsLinkRow({
         { borderBottomColor: colors.line, opacity: pressed ? m.pressedOpacity : 1 },
       ]}
     >
-      <Text numberOfLines={fontScale > 1 ? 2 : 1} style={[s.body, { color: colors.ink, flex: 1 }]}>
+      <Text
+        numberOfLines={fontScale > 1 ? undefined : 1}
+        style={[s.body, { color: colors.ink, flex: 1 }]}
+      >
         {label}
       </Text>
       <Text style={[s.supporting, { color: colors.muted, flexShrink: 0, maxWidth: '50%' }]}>

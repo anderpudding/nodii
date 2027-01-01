@@ -4,6 +4,7 @@ import { Text } from '../../components/Text';
 import Svg, { Path } from 'react-native-svg';
 import { socialIcons, SPROUT_BODY, SPROUT_LEAVES } from '@nodii/core';
 import { t } from '@nodii/i18n';
+import { useAccessibilityText } from '../../../lib/use-accessibility-text';
 import { metrics as m, useTheme } from '../../../lib/theme';
 
 export const tabInset = 66;
@@ -131,66 +132,88 @@ export function ProfileNav({
   trailing?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const accessibilityText = useAccessibilityText();
+  const heading = title && (
+    <Text
+      accessibilityRole="header"
+      style={[profileStyles.heading, { color: colors.ink, textAlign: 'center' }]}
+    >
+      {title}
+    </Text>
+  );
+  const backButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={back}
+      onPress={onBack}
+      disabled={busy}
+      style={({ pressed }) => ({
+        minHeight: m.height.touch,
+        flex: 1,
+        justifyContent: 'center',
+        opacity: pressed ? m.pressedOpacity : 1,
+      })}
+    >
+      <Text
+        numberOfLines={accessibilityText ? undefined : 1}
+        lineBreakStrategyIOS="hangul-word"
+        style={[profileStyles.support, { color: colors.ink2 }]}
+      >
+        {back}
+      </Text>
+    </Pressable>
+  );
+  const actions = (
+    <>
+      {trailing}
+      {onDone && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={doneLabel ?? t('social.done')}
+          accessibilityState={{ disabled, busy }}
+          disabled={disabled || busy}
+          onPress={onDone}
+          style={({ pressed }) => ({
+            minHeight: m.height.touch,
+            minWidth: m.height.touch,
+            justifyContent: 'center',
+            alignItems: 'flex-end',
+            opacity: pressed ? m.pressedOpacity : 1,
+          })}
+        >
+          {busy ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={[profileStyles.heading, { color: disabled ? colors.muted : colors.ink }]}>
+              {t('social.done')}
+            </Text>
+          )}
+        </Pressable>
+      )}
+    </>
+  );
+  // 아주 큰 글자에서는 제목이 버튼 자리를 밀어내므로 제목을 아래 줄로 내린다.
+  if (accessibilityText)
+    return (
+      <View key="stacked" style={{ paddingHorizontal: m.space.lg }}>
+        <View testID="profile-nav-actions" style={[profileStyles.row, { minHeight: 48 }]}>
+          {backButton}
+          <View style={{ flexShrink: 0 }}>{actions}</View>
+        </View>
+        {heading}
+      </View>
+    );
   return (
     <View
+      key="row"
       style={[
         profileStyles.row,
         { minHeight: 48, paddingHorizontal: m.space.lg, justifyContent: 'space-between' },
       ]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={back}
-        onPress={onBack}
-        disabled={busy}
-        style={({ pressed }) => ({
-          minHeight: m.height.touch,
-          flex: 1,
-          justifyContent: 'center',
-          opacity: pressed ? m.pressedOpacity : 1,
-        })}
-      >
-        <Text numberOfLines={1} style={[profileStyles.support, { color: colors.ink2 }]}>
-          {back}
-        </Text>
-      </Pressable>
-      {title && (
-        <Text
-          accessibilityRole="header"
-          style={[profileStyles.heading, { color: colors.ink, textAlign: 'center' }]}
-        >
-          {title}
-        </Text>
-      )}
-      <View style={{ flex: 1, alignItems: 'flex-end' }}>
-        {trailing}
-        {onDone && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={doneLabel ?? t('social.done')}
-            accessibilityState={{ disabled, busy }}
-            disabled={disabled || busy}
-            onPress={onDone}
-            style={({ pressed }) => ({
-              minHeight: m.height.touch,
-              minWidth: m.height.touch,
-              justifyContent: 'center',
-              alignItems: 'flex-end',
-              opacity: pressed ? m.pressedOpacity : 1,
-            })}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.ink} />
-            ) : (
-              <Text
-                style={[profileStyles.heading, { color: disabled ? colors.muted : colors.ink }]}
-              >
-                {t('social.done')}
-              </Text>
-            )}
-          </Pressable>
-        )}
-      </View>
+      {backButton}
+      {heading}
+      <View style={{ flex: 1, alignItems: 'flex-end' }}>{actions}</View>
     </View>
   );
 }

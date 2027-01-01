@@ -15,6 +15,7 @@ import type { ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GUIDE_KEY } from './onboarding/FirstRunGuide';
 import {
+  Dimensions,
   AccessibilityInfo,
   Alert,
   Keyboard,
@@ -632,6 +633,10 @@ it('완료 후 삭제하면 완료 실행 취소는 사라지고 삭제 실행 �
 });
 
 it('월간은 이번 달 날짜만 펼치고 날짜나 오늘을 선택해도 월간을 유지한다', async () => {
+  // 66pt는 기본 글자 크기의 높이다. Jest의 기본 배율은 2라서 직접 정한다.
+  jest
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
   await mount();
   fireEvent.press(screen.getByRole('radio', { name: t('mobile.view.month') }));
   const grid = await screen.findByTestId('month-grid');

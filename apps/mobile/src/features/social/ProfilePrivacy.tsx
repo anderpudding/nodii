@@ -45,8 +45,8 @@ export function SearchableSwitch({
           opacity: pressed ? m.pressedOpacity : 1,
           minHeight: m.height.menu,
           padding: m.space.lg,
-          borderTopWidth: m.todayRing,
-          borderTopColor: colors.bg,
+          borderBottomWidth: m.border,
+          borderBottomColor: colors.line,
         },
       ]}
     >
