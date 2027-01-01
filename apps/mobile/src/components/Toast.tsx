@@ -241,7 +241,7 @@ function ToastFrame({
   onSwipeAway?(id: number): void;
 }) {
   const enlargedEnglish = useLargeEnglishText();
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const reduced = useReducedMotion();
   const progress = useSharedValue(1);
   const drag = useSharedValue(0);
@@ -295,10 +295,11 @@ function ToastFrame({
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
+        testID="toast"
         style={[
           styles.toast,
           enlargedEnglish && { borderRadius: m.radius.card },
-          { backgroundColor: colors.ink },
+          { backgroundColor: colors.ink, boxShadow: shadows.toast },
           motion,
         ]}
       >
@@ -335,7 +336,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: m.space.lg,
     paddingVertical: m.space.xs,
     borderRadius: m.radius.pill,
-    boxShadow: '0 8px 24px rgba(17,19,24,0.18)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: m.space.sm,

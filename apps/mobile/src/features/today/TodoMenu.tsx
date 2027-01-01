@@ -47,7 +47,7 @@ export function TodoMenu({
   onClose(): void;
 }) {
   useLocale();
-  const { colors, isDark } = useTheme();
+  const { colors, shadows, isDark } = useTheme();
   const ink = goalInk(goal.color, colors.chip, isDark);
   const online = useOnline();
   const motion = useSheetMotion();
@@ -137,6 +137,7 @@ export function TodoMenu({
               styles.sheet,
               {
                 backgroundColor: colors.surface,
+                boxShadow: shadows.sheet,
                 paddingBottom: Math.max(insets.bottom, m.space.lg),
                 maxHeight: '100%',
               },
@@ -307,7 +308,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: m.radius.sheet,
     paddingHorizontal: m.space.lg,
     flexShrink: 1,
-    boxShadow: '0 -16px 48px rgba(17,19,24,0.16)',
   },
   handleTouch: { minHeight: m.height.touch, alignItems: 'center', justifyContent: 'center' },
   handle: { width: m.handle.width, height: m.handle.height, borderRadius: m.radius.pill },

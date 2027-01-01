@@ -49,6 +49,17 @@ export const darkColors: typeof lightColors = {
   scrim: 'rgba(0,0,0,0.55)',
 };
 export type Colors = typeof lightColors;
+// tokens.md §1 그림자: 다크에서는 위치와 크기를 두고 색만 진하게, 시트에는 옅은 빛 테두리를 더한다.
+const lightShadows = {
+  sheet: '0 -16px 48px rgba(17,19,24,0.16)',
+  toast: '0 8px 24px rgba(17,19,24,0.18)',
+  page: '-8px 0 24px rgba(17,19,24,0.12)',
+};
+const darkShadows: typeof lightShadows = {
+  sheet: '0 -16px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.07)',
+  toast: '0 8px 24px rgba(0,0,0,0.55)',
+  page: '-8px 0 24px rgba(0,0,0,0.55)',
+};
 // tokens.md의 공통 값 + mobile-screens.md §1/MobileLogin의 모바일 값.
 export const metrics = {
   fontFamily: 'Pretendard-Regular',
@@ -88,7 +99,11 @@ export function useTheme() {
   const system = useColorScheme();
   const preference = useThemePreference((state) => state.preference);
   const isDark = preference === 'dark' || (preference === 'system' && system === 'dark');
-  return { isDark, colors: isDark ? darkColors : lightColors };
+  return {
+    isDark,
+    colors: isDark ? darkColors : lightColors,
+    shadows: isDark ? darkShadows : lightShadows,
+  };
 }
 /** 모션 감소가 켜졌거나 아직 확인 전이면 시트 전환을 애니메이션 없이 표시한다. */
 export function useReducedMotion() {

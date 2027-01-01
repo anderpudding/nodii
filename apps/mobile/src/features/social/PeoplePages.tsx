@@ -226,6 +226,16 @@ export function ProfileSearch({
           <Text style={[s.support, { color: colors.muted }]}>{t('social.search.offline')}</Text>
         ) : result.ready && result.isError ? (
           <Retry retry={() => void result.refetch()} />
+        ) : result.ready && result.isPending ? (
+          <View style={[s.row, { gap: m.space.sm }]}>
+            <ActivityIndicator color={colors.muted} size="small" />
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[s.support, { color: colors.muted, flexShrink: 1 }]}
+            >
+              {t('social.search.loading')}
+            </Text>
+          </View>
         ) : result.data && !people.length ? (
           <Text style={[s.support, { color: colors.muted }]}>{t('social.search.empty')}</Text>
         ) : (
@@ -276,7 +286,7 @@ export function FollowListPage({
       <ProfileNav back={`‹ ${t('tabs.profile')}`} onBack={onBack} />
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel={t('tabs.profile')}
+        accessibilityLabel={t('social.lists.label')}
         style={[
           s.row,
           {

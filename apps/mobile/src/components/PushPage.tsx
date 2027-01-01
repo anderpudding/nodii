@@ -3,7 +3,7 @@ import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { metrics as m, useReducedMotion } from '../../lib/theme';
+import { metrics as m, useReducedMotion, useTheme } from '../../lib/theme';
 import { gestureHysteresis, project, springPhysics, springs } from '../../lib/motion';
 import { SheetBackdropProvider } from './sheet-backdrop';
 
@@ -32,6 +32,7 @@ export function PushPage({
   children(back: () => void): ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const { shadows } = useTheme();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const entered = useRef(false);
@@ -77,7 +78,7 @@ export function PushPage({
   }));
   const moving = (
     <GestureDetector gesture={edge}>
-      <Animated.View style={[styles.fill, styles.edgeShadow, pageStyle]}>
+      <Animated.View style={[styles.fill, { boxShadow: shadows.page }, pageStyle]}>
         <SheetBackdropProvider>{children(() => back())}</SheetBackdropProvider>
       </Animated.View>
     </GestureDetector>
@@ -99,5 +100,4 @@ export function PushPage({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   dim: { backgroundColor: '#000' },
-  edgeShadow: { boxShadow: '-8px 0 24px rgba(17,19,24,0.12)' },
 });
